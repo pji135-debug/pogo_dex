@@ -4,6 +4,9 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>포켓몬고 도감</title>
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#24a88e" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
 <style>
   :root { --bg:#f4f7f6; --card:#ffffff; --muted:#e5eae8; --text:#1f2d2b; --sub:#6c7d7a; --accent:#24a88e; }
   * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif; }
@@ -80,9 +83,6 @@
   .check-item.full { grid-column: span 2; background: #f8fbfa; font-weight: 700; }
   .modal-close { width: 100%; padding: 10px; border: none; border-radius: 8px; background: var(--accent); color: #fff; font-weight: 700; cursor: pointer; }
 </style>
-<link rel="manifest" href="manifest.json" />
-<meta name="theme-color" content="#24a88e" />
-<meta name="apple-mobile-web-app-capable" content="yes" />
 </head>
 <body>
 
@@ -97,7 +97,7 @@
       <button onclick="importData()">불러오기</button>
     </div>
   </div>
-  <input class="search" id="search" placeholder="검색 (예: 관동&전설, 환상, !등록, 1-151, 불꽃,물)" oninput="render()" />
+  <input class="search" id="search" placeholder="검색 (예: 관동&전설, 메가진화, !등록, 1-151)" oninput="render()" />
   <div class="tabs" id="tabs"></div>
   <div class="type-bar" id="typeBar"></div>
 </header>
@@ -136,7 +136,6 @@ const REGION_ORDER = [
   "칼로스", "알로라", "가라르", "히스이", "팔데아", "미확인"
 ];
 
-// 전설 · 환상 · 울트라비스트 도감 번호
 const LEGENDARY_IDS = new Set([
   144,145,146,150, 243,244,245,249,250,
   377,378,379,380,381,382,383,384,
@@ -155,6 +154,13 @@ const MYTHICAL_IDS = new Set([
 const ULTRA_BEAST_IDS = new Set([
   793,794,795,796,797,798,799,803,804,805,806
 ]);
+
+const MEGA_SUFFIX = {
+  6: "fMEGA_X",    // 메가리자몽 X
+  150: "fMEGA_X",  // 메가뮤츠 X
+  382: "fPRIMAL",  // 원시가이오가
+  383: "fPRIMAL"   // 원시그란돈
+};
 
 const FORM_SHORT = { "원종": "원", "알로라": "알", "가라르": "가", "히스이": "히", "팔데아": "팔" };
 
@@ -208,15 +214,22 @@ function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
 function pad(n) { return "#" + String(n).padStart(4, "0"); }
 function normalizeRegion(r) { return r === "미발견 지방" ? "미확인" : r; }
 
-function getSpriteUrl(id, isShiny = false) {
+function getSpriteUrl(id, tabKey = "normal") {
   const base = "https://raw.githubusercontent.com/PokeMiners/pogo_assets/master/Images/Pokemon%20-%20256x256/Addressable%20Assets";
-  return isShiny ? `${base}/pm${id}.s.icon.png` : `${base}/pm${id}.icon.png`;
+  if (tabKey === "shiny") return `${base}/pm${id}.s.icon.png`;
+  if (tabKey === "mega") {
+    const suffix = MEGA_SUFFIX[id] || "fMEGA";
+    return `${base}/pm${id}.${suffix}.icon.png`;
+  }
+  if (tabKey === "gmax") return `${base}/pm${id}.fGIGANTAMAX.icon.png`;
+  return `${base}/pm${id}.icon.png`;
 }
 
-function getFallbackUrl(id, isShiny = false) {
+function getFallbackUrl(id, tabKey = "normal") {
   const base = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home";
-  return isShiny ? `${base}/shiny/${id}.png` : `${base}/${id}.png`;
+  return tabKey === "shiny" ? `${base}/shiny/${id}.png` : `${base}/${id}.png`;
 }
+
 function getFormKey(id, form) {
   return form === "원종" ? String(id) : `${id}_${form}`;
 }
@@ -240,7 +253,6 @@ function isAvailable(p, key) {
   return true;
 }
 
-// 단일 검색어 토큰 매칭 (인게임 스타일)
 function matchSingleToken(p, rawToken) {
   let token = rawToken.trim().toLowerCase();
   if (!token) return true;
@@ -284,7 +296,7 @@ function matchSingleToken(p, rawToken) {
     matched = !!p.shiny;
   } else if (token === "그림자" || token === "정화") {
     matched = !!p.shadow;
-  } else if (token === "메가" || token === "메가진화") {
+  } else if (token === "메가" || token === "메가진화" || token === "메가가능") {
     matched = !!p.mega;
   } else if (token === "거다이" || token === "gmax" || token === "g-max") {
     matched = !!p.gmax;
@@ -303,7 +315,7 @@ function matchSingleToken(p, rawToken) {
   else if (TYPE_LIST.includes(token) && token !== "전체") {
     matched = types.includes(token);
   }
-  // 6. 기본: 이름 / 번호 / 지방 일부 / 타입 일부
+  // 6. 기본: 이름 / 번호 / 타입 일부
   else {
     matched = (
       p.name.toLowerCase().includes(token) ||
@@ -321,7 +333,6 @@ function matchesFilter(p, q) {
   if (activeType !== "전체" && !(p.types || []).includes(activeType)) return false;
   if (!q) return true;
 
-  // '&' 또는 공백으로 AND 그룹 분리, 각 그룹 내 ','는 OR 조건
   const andGroups = q.split(/[&\s]+/).filter(Boolean);
   return andGroups.every(group => {
     const orTerms = group.split(",").filter(Boolean);
@@ -436,7 +447,7 @@ function renderRegionNav(regions) {
 function render() {
   if (typeof POKEMON_DATA === "undefined") {
     document.getElementById("dex").innerHTML =
-      `<div class="empty">pokemon_data.js를 찾을 수 없습니다.<br>pogo_dex.html과 같은 폴더에 있는지 확인해 주세요.</div>`;
+      `<div class="empty">pokemon_data.js를 찾을 수 없습니다.<br>index.html과 같은 폴더에 있는지 확인해 주세요.</div>`;
     renderRegionNav([]);
     return;
   }
@@ -449,7 +460,6 @@ function render() {
 
   let totalOwned = 0;
   let html = "";
-  const isShinyTab = activeTab === "shiny";
 
   if (filtered.length === 0) {
     html = `<div class="empty">조건에 맞는 포켓몬이 없습니다.</div>`;
@@ -500,7 +510,7 @@ function render() {
         html += `
           <div class="card ${isOwned ? 'owned' : ''}" onclick="onCardClick(${p.id})">
             <div class="num">${pad(p.id)}</div>
-            <img class="sprite" src="${getSpriteUrl(p.id, isShinyTab)}" loading="lazy" alt="${p.name}" onerror="this.onerror=null;this.src='${getFallbackUrl(p.id)}'" />
+            <img class="sprite" src="${getSpriteUrl(p.id, activeTab)}" loading="lazy" alt="${p.name}" onerror="this.onerror=null;this.src='${getFallbackUrl(p.id, activeTab)}'" />
             <div class="name">${p.name}</div>
             <div class="badges">${badges}</div>
             ${formTagsHtml}
@@ -531,8 +541,8 @@ function openModal(id, form = "원종") {
   ).join("");
 
   const spriteEl = document.getElementById("modalSprite");
-  spriteEl.src = getSpriteUrl(id, activeTab === "shiny");
-  spriteEl.onerror = () => { spriteEl.onerror = null; spriteEl.src = getFallbackUrl(id); };
+  spriteEl.src = getSpriteUrl(id, activeTab);
+  spriteEl.onerror = () => { spriteEl.onerror = null; spriteEl.src = getFallbackUrl(id, activeTab); };
 
   const formTabsEl = document.getElementById("modalFormTabs");
   if (forms.length > 1) {
@@ -714,11 +724,10 @@ function importData() {
 renderTabs();
 renderTypeBar();
 render();
-</script>
-<script>
-  if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("./sw.js");
-  }
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js");
+}
 </script>
 </body>
 </html>
