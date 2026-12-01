@@ -220,6 +220,20 @@ const ULTRA_BEAST_IDS = new Set([
 
 const REGIONAL_FORMS = ["알로라", "가라르", "히스이", "팔데아"];
 
+const REGIONAL_POKEMON_FORMS = {
+  19: ["알로라"], 20: ["알로라"], 26: ["알로라"], 27: ["알로라"], 28: ["알로라"],
+  37: ["알로라"], 38: ["알로라"], 50: ["알로라"], 51: ["알로라"], 52: ["알로라", "가라르"],
+  53: ["알로라"], 58: ["히스이"], 59: ["히스이"], 74: ["알로라"], 75: ["알로라"],
+  76: ["알로라"], 77: ["가라르"], 78: ["가라르"], 79: ["가라르"], 80: ["가라르"],
+  83: ["가라르"], 88: ["알로라"], 89: ["알로라"], 100: ["히스이"], 101: ["히스이"],
+  103: ["알로라"], 105: ["알로라"], 110: ["가라르"], 122: ["가라르"], 144: ["가라르"],
+  145: ["가라르"], 146: ["가라르"], 157: ["히스이"], 194: ["팔데아"], 199: ["가라르"],
+  211: ["히스이"], 215: ["히스이"], 222: ["가라르"], 263: ["가라르"], 264: ["가라르"],
+  503: ["히스이"], 549: ["히스이"], 554: ["가라르"], 562: ["가라르"], 570: ["히스이"],
+  571: ["히스이"], 618: ["가라르"], 628: ["히스이"], 705: ["히스이"], 706: ["히스이"],
+  713: ["히스이"], 724: ["히스이"]
+};
+
 const REGIONAL_ASSET_CODE = {
   "알로라": "ALOLA",
   "가라르": "GALAR",
@@ -389,7 +403,11 @@ let eventSource = null;
 let lastPushTime = 0;
 
 function saveLocalOnly() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {
+    console.error("Local save failed:", e);
+  }
 }
 
 function save() {
@@ -447,8 +465,12 @@ function setManuallyReleased(id, key, released) {
 
 function getForms(p) {
   if (EXTRA_FORMS[p.id]) return EXTRA_FORMS[p.id];
-  const raw = p.forms || ["기본"];
-  return raw.map(f => f === "원종" ? "기본" : f);
+  const baseForms = new Set((p.forms || ["기본"]).map(f => f === "원종" ? "기본" : f));
+  baseForms.add("기본");
+  if (REGIONAL_POKEMON_FORMS[p.id]) {
+    REGIONAL_POKEMON_FORMS[p.id].forEach(rf => baseForms.add(rf));
+  }
+  return Array.from(baseForms);
 }
 
 function getRegionalForms(p) {
@@ -517,7 +539,7 @@ function schedulePushToCloud() {
   if (!getCloudEndpoint()) return;
   updateSyncButton("☁️ 저장 중...");
   clearTimeout(syncTimer);
-  syncTimer = setTimeout(() => pushToCloud(), 300);
+  syncTimer = setTimeout(() => pushToCloud(), 250);
 }
 
 async function pushToCloud() {
@@ -554,8 +576,7 @@ async function pullFromCloud(isInitialConnect = false) {
       return;
     }
 
-    if (!isInitialConnect && lastPushTime > 0 && data.updatedAt && data.updatedAt < lastPushTime) {
-      await pushToCloud();
+    if (!isInitialConnect && lastPushTime > 0 && (!data.updatedAt || data.updatedAt <= lastPushTime)) {
       updateSyncButton("☁️ 연동됨");
       return;
     }
@@ -589,7 +610,7 @@ function startRealtimeListener() {
   updateSyncButton("☁️ 연동됨");
   eventSource = new EventSource(endpoint);
   const onCloudEvent = () => {
-    if (Date.now() - lastPushTime < 1500) return;
+    if (Date.now() - lastPushTime < 2000) return;
     pullFromCloud(false);
   };
   eventSource.addEventListener("put", onCloudEvent);
@@ -727,7 +748,7 @@ function isOwnedAnyForm(p, tabKey) {
 
 function isApiAvailable(p, key) {
   if (!p.released) return false;
-  if (key === "shiny") return !!p.shiny;
+  if (key === "shiny") return !!p.shiny || getRegionalForms(p).length > 0;
   if (key === "gmax") return !!p.gmax;
   if (key === "mega" || key === "mega_x" || key === "mega_y") return !!p.mega;
   if (key === "shadow" || key === "purified") return !!p.shadow;
@@ -1255,7 +1276,8 @@ function openModal(id, form = null) {
 
   currentModalId = id;
   currentModalForm = targetForm;
-  const rec = state[getFormKey(id, targetForm)] || {};
+  const fk = getFormKey(id, targetForm);
+  const rec = state[fk] || {};
 
   const titleSuffix = (!COLLECTION_IDS.has(id) && forms.length > 1) ? ` (${targetForm})` : (COLLECTION_IDS.has(id) ? ` (${targetForm})` : "");
   document.getElementById("modalTitle").textContent = `${pad(p.id)} ${p.name}${titleSuffix}`;
