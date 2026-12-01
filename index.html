@@ -85,6 +85,11 @@
   .bulk-actions { display: flex; gap: 8px; margin-bottom: 10px; }
   .bulk-btn { flex: 1; padding: 7px 0; border-radius: 8px; border: 1px solid #d5dfdc; background: #f8fbfa; font-size: 12px; font-weight: 700; cursor: pointer; color: var(--text); }
   .bulk-btn.clear { color: #d63031; border-color: #f3c6c6; background: #fff6f6; }
+  .release-box { margin-bottom: 12px; padding: 10px; border-radius: 10px; background: #f4f8f7; border: 1px solid #d5e2df; display: flex; flex-direction: column; gap: 6px; }
+  .release-note { font-size: 11px; color: var(--sub); line-height: 1.4; }
+  .release-btn { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--accent); background: #fff; color: var(--accent); font-size: 12px; font-weight: 700; cursor: pointer; }
+  .release-btn.active { background: var(--accent); color: #fff; }
+  .release-btn.revert { border-color: #cbd5d2; background: #fff; color: var(--sub); }
   .check-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
   .check-item { display: flex; align-items: center; gap: 6px; padding: 8px; border: 1px solid #dfe6e4; border-radius: 8px; font-size: 13px; cursor: pointer; }
   .check-item.full { grid-column: span 2; background: #f8fbfa; font-weight: 700; }
@@ -117,7 +122,7 @@
       <button onclick="importData()">불러오기</button>
     </div>
   </div>
-  <input class="search" id="search" placeholder="검색 (예: 관동&전설, 메가진화, 루가루암, 미구현, !등록)" oninput="render()" />
+  <input class="search" id="search" placeholder="검색 (예: 관동&전설, 메가진화, 비비용, 미구현, !등록)" oninput="render()" />
   <div class="tabs" id="tabs"></div>
   <div class="type-bar" id="typeBar"></div>
 </header>
@@ -140,6 +145,7 @@
       </div>
     </div>
     <div class="form-tabs" id="modalFormTabs"></div>
+    <div class="release-box" id="modalReleaseBox" style="display:none;"></div>
     <div class="bulk-actions" id="modalBulkActions">
       <button class="bulk-btn" onclick="setAllFields(true)">모두 선택</button>
       <button class="bulk-btn clear" onclick="setAllFields(false)">모두 해제</button>
@@ -199,66 +205,84 @@ const ULTRA_BEAST_IDS = new Set([
   793,794,795,796,797,798,799,803,804,805,806
 ]);
 
-// 안농 (#201) 28종 폼
 const UNOWN_FORMS = [
   "A","B","C","D","E","F","G","H","I","J","K","L","M",
   "N","O","P","Q","R","S","T","U","V","W","X","Y","Z",
   "!","?"
 ];
 
-// 리전폼 외 주요 폼 체인지 포켓몬 정의 (첫 번째 항목이 기존 기본 데이터와 호환)
+const VIVILLON_FORMS = [
+  "대륙", "우아", "빙설", "설국", "설원", "정원",
+  "화원", "모던", "마린", "군도", "황야", "모래바람",
+  "대하", "스콜", "사바나", "태양", "오션", "정글",
+  "팬시", "몬스터볼"
+];
+
+const VIVILLON_ASSET_CODE = {
+  "대륙": "CONTINENTAL", "우아": "ELEGANT", "빙설": "ICY_SNOW",
+  "설국": "POLAR", "설원": "TUNDRA", "정원": "GARDEN",
+  "화원": "MEADOW", "모던": "MODERN", "마린": "MARINE",
+  "군도": "ARCHIPELAGO", "황야": "HIGH_PLAINS", "모래바람": "SANDSTORM",
+  "대하": "RIVER", "스콜": "MONSOON", "사바나": "SAVANNA",
+  "태양": "SUN", "오션": "OCEAN", "정글": "JUNGLE",
+  "팬시": "FANCY", "몬스터볼": "POKE_BALL"
+};
+
+const COLLECTION_IDS = new Set([201, 666]);
+
 const EXTRA_FORMS = {
-  201: UNOWN_FORMS,                                        // 안농 (28종)
-  351: ["기본", "태양", "빗방울", "설운"],                 // 캐스퐁
-  386: ["노말", "어택", "디펜스", "스피드"],               // 테오키스
-  412: ["초목", "모래땅", "슈레"],                         // 도롱충이
-  413: ["초목", "모래땅", "슈레"],                         // 도롱마담
-  421: ["네거", "포지"],                                   // 체리꼬
-  422: ["서쪽", "동쪽"],                                   // 깝질무
-  423: ["서쪽", "동쪽"],                                   // 트리토돈
-  479: ["기본", "히트", "워시", "프로스트", "스핀", "커트"], // 로토무
-  483: ["기본", "오리진"],                                 // 디아루가
-  484: ["기본", "오리진"],                                 // 펄기아
-  487: ["어나더", "오리진"],                               // 기라티나
-  492: ["랜드", "스카이"],                                 // 쉐이미
-  550: ["적색근", "청색근", "백색근"],                     // 배쓰나이
-  555: ["노말", "달마"],                                   // 불비달마
-  585: ["봄", "여름", "가을", "겨울"],                     // 사철록
-  586: ["봄", "여름", "가을", "겨울"],                     // 바라철록
-  641: ["화신", "영물"],                                   // 토네로스
-  642: ["화신", "영물"],                                   // 볼트로스
-  645: ["화신", "영물"],                                   // 랜드로스
-  646: ["기본", "블랙", "화이트"],                         // 큐레무
-  647: ["평상", "각오"],                                   // 켈디오
-  648: ["보이스", "스텝"],                                 // 메로엣타
-  649: ["기본", "아쿠아", "일렉트릭", "블레이즈", "프리즈"], // 게노세크트
-  676: ["야생", "하트", "스타", "다이아", "레이디", "마담", "젠틀", "퀸", "가부키", "킹덤"], // 트리미앙
-  718: ["50%", "10%", "퍼펙트"],                           // 지가르데
-  720: ["굴레", "해방"],                                   // 후파
-  741: ["이글이글", "파칙파칙", "훌라훌라", "하늘하늘"],   // 춤추새
-  745: ["한낮", "한밤", "황혼"],                           // 루가루암 (한낮·한밤·황혼)
-  746: ["단독", "군집"],                                   // 약어리
-  774: ["유성", "코어"],                                   // 메테노
-  800: ["기본", "황혼", "새벽"],                           // 네크로즈마
-  849: ["하이", "로우"],                                   // 스트린더
-  875: ["아이스", "나이스"],                               // 빙큐보
-  876: ["수컷", "암컷"],                                   // 에써르
-  877: ["만복", "배고픔"],                                 // 모르페코
-  888: ["역전", "검왕"],                                   // 자시안
-  889: ["역전", "방패왕"],                                 // 자마젠타
-  892: ["일격", "연격"],                                   // 우라오스
-  898: ["기본", "백마", "흑마"],                           // 버드렉스
-  901: ["기본", "붉은달"],                                 // 다투곰
-  902: ["수컷", "암컷"],                                   // 대쓰여너
-  905: ["화신", "영물"],                                   // 러브로스
-  916: ["수컷", "암컷"],                                   // 퍼퓨돈
-  925: ["세식구", "네식구"],                               // 파밀리쥐
-  964: ["나이브", "마이티"],                               // 돌핀맨
-  978: ["젖힌", "늘어진", "뻗은"],                         // 싸리용
-  982: ["두마디", "세마디"],                               // 노고고치
-  999: ["상자", "도보"],                                   // 모으령
-  1017: ["벽록", "우물", "화덕", "주춧돌"],                // 오거폰
-  1024: ["노말", "테라스탈", "스텔라"]                     // 테라파고스
+  201: UNOWN_FORMS,
+  351: ["기본", "태양", "빗방울", "설운"],
+  386: ["노말", "어택", "디펜스", "스피드"],
+  412: ["초목", "모래땅", "슈레"],
+  413: ["초목", "모래땅", "슈레"],
+  421: ["네거", "포지"],
+  422: ["서쪽", "동쪽"],
+  423: ["서쪽", "동쪽"],
+  479: ["기본", "히트", "워시", "프로스트", "스핀", "커트"],
+  483: ["기본", "오리진"],
+  484: ["기본", "오리진"],
+  487: ["어나더", "오리진"],
+  492: ["랜드", "스카이"],
+  550: ["적색근", "청색근", "백색근"],
+  555: ["노말", "달마"],
+  585: ["봄", "여름", "가을", "겨울"],
+  586: ["봄", "여름", "가을", "겨울"],
+  641: ["화신", "영물"],
+  642: ["화신", "영물"],
+  645: ["화신", "영물"],
+  646: ["기본", "블랙", "화이트"],
+  647: ["평상", "각오"],
+  648: ["보이스", "스텝"],
+  649: ["기본", "아쿠아", "일렉트릭", "블레이즈", "프리즈"],
+  666: VIVILLON_FORMS,
+  676: ["야생", "하트", "스타", "다이아", "레이디", "마담", "젠틀", "퀸", "가부키", "킹덤"],
+  718: ["50%", "10%", "퍼펙트"],
+  720: ["굴레", "해방"],
+  741: ["이글이글", "파칙파칙", "훌라훌라", "하늘하늘"],
+  745: ["한낮", "한밤", "황혼"],
+  746: ["단독", "군집"],
+  774: ["유성", "코어"],
+  800: ["기본", "황혼", "새벽"],
+  849: ["하이", "로우"],
+  875: ["아이스", "나이스"],
+  876: ["수컷", "암컷"],
+  877: ["만복", "배고픔"],
+  888: ["역전", "검왕"],
+  889: ["역전", "방패왕"],
+  892: ["일격", "연격"],
+  898: ["기본", "백마", "흑마"],
+  901: ["기본", "붉은달"],
+  902: ["수컷", "암컷"],
+  905: ["화신", "영물"],
+  916: ["수컷", "암컷"],
+  925: ["세식구", "네식구"],
+  964: ["나이브", "마이티"],
+  978: ["젖힌", "늘어진", "뻗은"],
+  982: ["두마디", "세마디"],
+  999: ["상자", "도보"],
+  1017: ["벽록", "우물", "화덕", "주춧돌"],
+  1024: ["노말", "테라스탈", "스텔라"]
 };
 
 const FORM_SHORT = {
@@ -352,6 +376,26 @@ function save() {
 function pad(n) { return "#" + String(n).padStart(4, "0"); }
 function normalizeRegion(r) { return r === "미발견 지방" ? "미확인" : r; }
 
+/* --- 구현 상태 오버라이드 (도감 미등록 상태로 '구현됨' 전환) --- */
+function getReleaseOverrideKey(id, key) {
+  return `__rel_${id}_${key}`;
+}
+
+function isManuallyReleased(id, key) {
+  return !!state[getReleaseOverrideKey(id, key)];
+}
+
+function setManuallyReleased(id, key, released) {
+  const rk = getReleaseOverrideKey(id, key);
+  if (released) state[rk] = true;
+  else delete state[rk];
+  save();
+  render();
+  if (currentModalId !== null && document.getElementById("modalBg").classList.contains("open")) {
+    openModal(currentModalId, currentModalForm);
+  }
+}
+
 /* --- 폼 목록 통합 (리전폼 + EXTRA_FORMS, '원종' -> '기본' 변환) --- */
 function getForms(p) {
   if (EXTRA_FORMS[p.id]) return EXTRA_FORMS[p.id];
@@ -381,13 +425,19 @@ function getRecord(id, form) {
   return state[getFormKey(id, targetForm)] || {};
 }
 
-function getUnownCounts(tabKey = "normal") {
+function getCollectionCounts(id, tabKey = "normal") {
+  const forms = id === 201 ? UNOWN_FORMS : VIVILLON_FORMS;
   const keyToCheck = tabKey === "shiny" ? "shiny" : "normal";
   let count = 0;
-  UNOWN_FORMS.forEach(f => {
-    if (!!getRecord(201, f)[keyToCheck]) count++;
+  forms.forEach(f => {
+    if (!!getRecord(id, f)[keyToCheck]) count++;
   });
-  return count;
+  let total = forms.length;
+  if (id === 666) {
+    const hasSpecial = !!getRecord(666, "팬시")[keyToCheck] || !!getRecord(666, "몬스터볼")[keyToCheck];
+    total = hasSpecial ? 20 : 18;
+  }
+  return { count, total };
 }
 
 /* --- Firebase 실시간 동기화 --- */
@@ -541,9 +591,20 @@ function getUnownSpriteUrl(form, isShiny = false) {
     : `${base}/pm201.f${code}.icon.png`;
 }
 
+function getVivillonSpriteUrl(form, isShiny = false) {
+  const base = "https://raw.githubusercontent.com/PokeMiners/pogo_assets/master/Images/Pokemon%20-%20256x256/Addressable%20Assets";
+  const code = VIVILLON_ASSET_CODE[form] || "CONTINENTAL";
+  return isShiny
+    ? `${base}/pm666.f${code}.s.icon.png`
+    : `${base}/pm666.f${code}.icon.png`;
+}
+
 function getSpriteUrl(id, tabKey = "normal", customSuffix = null, form = null) {
   if (id === 201 && form) {
     return getUnownSpriteUrl(form, tabKey === "shiny");
+  }
+  if (id === 666 && form) {
+    return getVivillonSpriteUrl(form, tabKey === "shiny");
   }
   const base = "https://raw.githubusercontent.com/PokeMiners/pogo_assets/master/Images/Pokemon%20-%20256x256/Addressable%20Assets";
   if (customSuffix) return `${base}/pm${id}.${customSuffix}.icon.png`;
@@ -593,7 +654,12 @@ function isApiAvailable(p, key) {
 }
 
 function isAvailable(p, key) {
-  return isApiAvailable(p, key) || isOwnedAnyForm(p, key);
+  return (
+    isApiAvailable(p, key) ||
+    isManuallyReleased(p.id, key) ||
+    (key === "normal" && isManuallyReleased(p.id, "all")) ||
+    isOwnedAnyForm(p, key)
+  );
 }
 
 function hasUnreleasedQueryToken(q) {
@@ -641,13 +707,13 @@ function matchSingleToken(p, rawToken) {
   } else if (token === "미등록") {
     matched = !isOwnedAnyForm(p, activeTab);
   } else if (token === "이로치" || token === "색이다른" || token === "색이 다른") {
-    matched = !!p.shiny || isOwnedAnyForm(p, "shiny");
+    matched = isAvailable(p, "shiny");
   } else if (token === "그림자" || token === "정화") {
-    matched = !!p.shadow || isOwnedAnyForm(p, "shadow") || isOwnedAnyForm(p, "purified");
+    matched = isAvailable(p, "shadow") || isAvailable(p, "purified");
   } else if (token === "메가" || token === "메가진화" || token === "메가가능") {
-    matched = !!p.mega || isOwnedAnyForm(p, "mega");
+    matched = isAvailable(p, "mega");
   } else if (token === "거다이" || token === "gmax" || token === "g-max") {
-    matched = !!p.gmax || isOwnedAnyForm(p, "gmax");
+    matched = isAvailable(p, "gmax");
   } else if (token === "반짝" || token === "반짝반짝") {
     matched = isOwnedAnyForm(p, "lucky");
   } else if (token === "100" || token === "100%" || token === "★100%") {
@@ -668,6 +734,7 @@ function matchSingleToken(p, rawToken) {
     matched = (
       p.name.toLowerCase().includes(token) ||
       (p.id === 201 && (token === "언노운" || token === "unown")) ||
+      (p.id === 666 && (token === "비비욘" || token === "vivillon")) ||
       String(p.id) === token ||
       pad(p.id).includes(token) ||
       types.some(t => t.includes(token)) ||
@@ -943,15 +1010,15 @@ function render() {
 
         if (!releasedForTab) {
           badges = `<span class="unreleased-tag">미구현</span>`;
-        } else if (p.id === 201) {
-          const normCnt = getUnownCounts("normal");
-          const shinyCnt = getUnownCounts("shiny");
+        } else if (COLLECTION_IDS.has(p.id)) {
+          const norm = getCollectionCounts(p.id, "normal");
+          const shiny = getCollectionCounts(p.id, "shiny");
           if (activeTab === "shiny") {
-            badges = `<span class="unown-summary ${shinyCnt > 0 ? 'on' : ''}">✨ ${shinyCnt} / ${UNOWN_FORMS.length}</span>`;
+            badges = `<span class="unown-summary ${shiny.count > 0 ? 'on' : ''}">✨ ${shiny.count} / ${shiny.total}</span>`;
           } else {
-            const parts = [`${normCnt}/${UNOWN_FORMS.length}`];
-            if (shinyCnt > 0) parts.push(`✨${shinyCnt}`);
-            badges = `<span class="unown-summary ${normCnt > 0 ? 'on' : ''}">${parts.join(" · ")}</span>`;
+            const parts = [`${norm.count}/${norm.total}`];
+            if (shiny.count > 0) parts.push(`✨${shiny.count}`);
+            badges = `<span class="unown-summary ${norm.count > 0 ? 'on' : ''}">${parts.join(" · ")}</span>`;
           }
         } else {
           let megaBadge = "";
@@ -1018,7 +1085,7 @@ function render() {
 }
 
 function getModalFieldsForPokemon(p) {
-  if (p.id === 201) {
+  if (COLLECTION_IDS.has(p.id)) {
     return [
       { key: "normal", label: "기본 등록", full: true },
       { key: "shiny",  label: "✨ 색이 다른", full: true }
@@ -1050,14 +1117,14 @@ function openModal(id, form = null) {
   currentModalForm = targetForm;
   const rec = getRecord(id, targetForm);
 
-  const titleSuffix = id === 201 ? ` (${targetForm})` : "";
+  const titleSuffix = COLLECTION_IDS.has(id) ? ` (${targetForm})` : "";
   document.getElementById("modalTitle").textContent = `${pad(p.id)} ${p.name}${titleSuffix}`;
   document.getElementById("modalTypes").innerHTML = (p.types || []).map(t =>
     `<span class="type-pill" style="background:${TYPE_COLORS[t] || '#777'};color:${t==='전기'?'#333':'#fff'}">${t}</span>`
   ).join("");
 
   const spriteEl = document.getElementById("modalSprite");
-  spriteEl.src = getSpriteUrl(id, activeTab, null, id === 201 ? targetForm : null);
+  spriteEl.src = getSpriteUrl(id, activeTab, null, COLLECTION_IDS.has(id) ? targetForm : null);
   spriteEl.onerror = () => { spriteEl.onerror = null; spriteEl.src = getFallbackUrl(id, activeTab); };
 
   const formTabsEl = document.getElementById("modalFormTabs");
@@ -1065,7 +1132,7 @@ function openModal(id, form = null) {
     formTabsEl.style.display = "flex";
     formTabsEl.innerHTML = forms.map(f => {
       const fRec = getRecord(id, f);
-      const hasAny = id === 201
+      const hasAny = COLLECTION_IDS.has(id)
         ? !!(fRec.normal || fRec.shiny)
         : Object.values(fRec).some(Boolean);
       return `<button class="form-tab ${f === targetForm ? 'active' : ''} ${hasAny ? 'has-reg' : ''}" onclick="openModal(${id}, '${f}')">${f}</button>`;
@@ -1075,9 +1142,42 @@ function openModal(id, form = null) {
     formTabsEl.innerHTML = "";
   }
 
+  // 구현 상태 전환 버튼 (등록 없이 구현됨으로만 변경)
+  const releaseBox = document.getElementById("modalReleaseBox");
+  const baseNotReleased = !isApiAvailable(p, "normal");
+  const tabNotReleased = !isApiAvailable(p, activeTab);
+  const manualBase = isManuallyReleased(id, "normal");
+  const manualTab = activeTab !== "normal" && isManuallyReleased(id, activeTab);
+
+  if (baseNotReleased || tabNotReleased || manualBase || manualTab) {
+    releaseBox.style.display = "flex";
+    const btns = [];
+    if (baseNotReleased) {
+      if (!manualBase) {
+        btns.push(`<button class="release-btn" onclick="setManuallyReleased(${id}, 'normal', true)">✅ 포켓몬 구현됨으로 표시 (미등록 유지)</button>`);
+      } else {
+        btns.push(`<button class="release-btn revert" onclick="setManuallyReleased(${id}, 'normal', false)">↩ API 미구현 상태로 되돌리기</button>`);
+      }
+    }
+    if (activeTab !== "normal" && tabNotReleased) {
+      const tabLabel = CATEGORIES.find(c => c.key === activeTab)?.label || activeTab;
+      if (!manualTab) {
+        btns.push(`<button class="release-btn" onclick="setManuallyReleased(${id}, '${activeTab}', true)">✅ '${tabLabel}' 구현됨으로 표시 (미등록 유지)</button>`);
+      } else {
+        btns.push(`<button class="release-btn revert" onclick="setManuallyReleased(${id}, '${activeTab}', false)">↩ '${tabLabel}' 미구현 상태로 되돌리기</button>`);
+      }
+    }
+    releaseBox.innerHTML =
+      `<div class="release-note">도감 등록은 하지 않은 채 구현(출시) 여부만 바꿀 수 있습니다.</div>` +
+      btns.join("");
+  } else {
+    releaseBox.style.display = "none";
+    releaseBox.innerHTML = "";
+  }
+
   const fields = getModalFieldsForPokemon(p);
-  const apiFields = fields.filter(f => isApiAvailable(p, f.key) || isFieldChecked(rec, f.key));
-  const unavailFields = fields.filter(f => !isApiAvailable(p, f.key) && !isFieldChecked(rec, f.key));
+  const apiFields = fields.filter(f => isApiAvailable(p, f.key) || isManuallyReleased(id, f.key) || isFieldChecked(rec, f.key));
+  const unavailFields = fields.filter(f => !isApiAvailable(p, f.key) && !isManuallyReleased(id, f.key) && !isFieldChecked(rec, f.key));
 
   let checksHtml = apiFields.map(f => `
     <label class="check-item ${f.full ? 'full' : ''}">
@@ -1107,7 +1207,7 @@ function setAllFields(checked) {
   if (checked) {
     if (!state[fk]) state[fk] = {};
     const fields = getModalFieldsForPokemon(p);
-    const targets = fields.filter(f => isApiAvailable(p, f.key));
+    const targets = fields.filter(f => isApiAvailable(p, f.key) || isManuallyReleased(currentModalId, f.key));
     (targets.length > 0 ? targets : fields).forEach(f => {
       if (f.key === "mega_x" || f.key === "mega_y") {
         setMegaVariantState(currentModalId, currentModalForm, f.key, true);
@@ -1125,7 +1225,7 @@ function setAllFields(checked) {
 
 function toggleField(id, form, key, checked) {
   const fk = getFormKey(id, form);
-  if (id === 201) {
+  if (COLLECTION_IDS.has(id)) {
     if (!state[fk]) state[fk] = {};
     state[fk][key] = checked;
     if (key === "shiny" && checked) state[fk].normal = true;
@@ -1185,7 +1285,7 @@ async function analyzeScreenshot(file, apiKey) {
   const promptText = `포켓몬고 인게임 도감 상세 화면 스크린샷을 분석해서 아래 JSON 형식으로만 답하세요.
 규칙:
 - id: 화면에 보이는 전국도감 번호(정수). 예: 0001 이상해씨 -> 1
-- form: 안농(201번)이면 알파벳 A~Z 또는 "!" 또는 "?", 루가루암(745번)이면 "한낮", "한밤", "황혼" 중 하나, 그 외 포켓몬은 리전폼이나 특수 폼이 명시되어 있으면 해당 한글 폼명, 기본 모습이면 "기본"
+- form: 안농(201번)이면 알파벳 A~Z 또는 "!" 또는 "?", 비비용(666번)이면 "대륙","우아","빙설","설국","설원","정원","화원","모던","마린","군도","황야","모래바람","대하","스콜","사바나","태양","오션","정글","팬시","몬스터볼" 중 하나, 루가루암(745번)이면 "한낮","한밤","황혼" 중 하나, 그 외 포켓몬은 특수 폼이 명시되어 있으면 해당 한글 폼명, 기본 모습이면 "기본"
 - male, female: 상단 성별 아이콘(♂ 파란색, ♀ 빨간색)이 활성화(컬러)되어 있으면 true, 회색/없으면 false
 - normal, shiny(색이 다른), hundo(★100%), lucky(반짝반짝), xxl(XXL), xxs(XXS), gmax(G-MAX), mega(메가), mega_x(메가 X), mega_y(메가 Y), shadow(그림자), purified(정화): 하단 카드가 컬러 포켓몬으로 표시되면 true, 파란 실루엣이거나 화면에 없으면 false.
 
