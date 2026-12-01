@@ -637,8 +637,9 @@ async function saveSyncConfig() {
   localStorage.setItem(FB_URL_STORAGE, url);
   localStorage.setItem(FB_ID_STORAGE, syncId);
   closeSyncModal();
-  updateSyncButton("☁️ 연결 중...");
-  await pullFromCloud(true);
+  updateSyncButton("☁️ 업로드 중...");
+  saveLocalOnly();
+  await pushToCloud();
   startRealtimeListener();
 }
 
@@ -1276,8 +1277,7 @@ function openModal(id, form = null) {
 
   currentModalId = id;
   currentModalForm = targetForm;
-  const fk = getFormKey(id, targetForm);
-  const rec = state[fk] || {};
+  const rec = state[getFormKey(id, targetForm)] || {};
 
   const titleSuffix = (!COLLECTION_IDS.has(id) && forms.length > 1) ? ` (${targetForm})` : (COLLECTION_IDS.has(id) ? ` (${targetForm})` : "");
   document.getElementById("modalTitle").textContent = `${pad(p.id)} ${p.name}${titleSuffix}`;
