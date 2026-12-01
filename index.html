@@ -360,7 +360,10 @@ function onCardClick(id) {
   if (currentlyOwned) {
     forms.forEach(f => {
       const fk = getFormKey(id, f);
-      if (state[fk]) state[fk][activeTab] = false;
+      if (state[fk]) {
+        if (activeTab === "normal") delete state[fk];
+        else state[fk][activeTab] = false;
+      }
     });
   } else {
     const fk = getFormKey(id, "원종");
@@ -387,7 +390,10 @@ function setRegionAll(region, checked) {
     } else {
       forms.forEach(f => {
         const fk = getFormKey(p.id, f);
-        if (state[fk]) state[fk][activeTab] = false;
+        if (state[fk]) {
+          if (activeTab === "normal") delete state[fk];
+          else state[fk][activeTab] = false;
+        }
       });
     }
   });
@@ -584,6 +590,13 @@ function setAllFields(checked) {
 
 function toggleField(id, form, key, checked) {
   const fk = getFormKey(id, form);
+  if (key === "normal" && !checked) {
+    delete state[fk];
+    save();
+    render();
+    openModal(id, form);
+    return;
+  }
   if (!state[fk]) state[fk] = {};
   state[fk][key] = checked;
   if (checked && key !== "normal") state[fk].normal = true;
