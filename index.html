@@ -275,23 +275,21 @@ function matchSingleToken(p, rawToken) {
   } else if (token === "울트라비스트" || token === "울비") {
     matched = ULTRA_BEAST_IDS.has(p.id);
   }
-  // 4. 등록 상태 및 속성 보유 검색
+  // 4. 등록 상태 및 구현 여부 검색
   else if (token === "등록" || token === "보유") {
     matched = isOwnedAnyForm(p, activeTab);
   } else if (token === "미등록") {
     matched = !isOwnedAnyForm(p, activeTab);
   } else if (token === "이로치" || token === "색이다른" || token === "색이 다른") {
-    matched = isOwnedAnyForm(p, "shiny");
+    matched = !!p.shiny;
+  } else if (token === "그림자" || token === "정화") {
+    matched = !!p.shadow;
+  } else if (token === "메가" || token === "메가진화") {
+    matched = !!p.mega;
+  } else if (token === "거다이" || token === "gmax" || token === "g-max") {
+    matched = !!p.gmax;
   } else if (token === "반짝" || token === "반짝반짝") {
     matched = isOwnedAnyForm(p, "lucky");
-  } else if (token === "그림자") {
-    matched = isOwnedAnyForm(p, "shadow");
-  } else if (token === "정화") {
-    matched = isOwnedAnyForm(p, "purified");
-  } else if (token === "메가") {
-    matched = isOwnedAnyForm(p, "mega");
-  } else if (token === "거다이" || token === "gmax" || token === "g-max") {
-    matched = isOwnedAnyForm(p, "gmax");
   } else if (token === "100" || token === "100%" || token === "★100%") {
     matched = isOwnedAnyForm(p, "hundo");
   } else if (token === "xxl") {
