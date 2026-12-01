@@ -96,6 +96,7 @@
   .release-box { margin-bottom: 12px; padding: 10px; border-radius: 10px; background: #f4f8f7; border: 1px solid #d5e2df; display: flex; flex-direction: column; gap: 6px; }
   .release-note { font-size: 11px; color: var(--sub); line-height: 1.4; }
   .release-btn { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--accent); background: #fff; color: var(--accent); font-size: 12px; font-weight: 700; cursor: pointer; }
+  .release-btn.active { background: var(--accent); color: #fff; }
   .release-btn.revert { border-color: #cbd5d2; background: #fff; color: var(--sub); }
   .check-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
   .check-item { display: flex; align-items: center; gap: 6px; padding: 8px; border: 1px solid #dfe6e4; border-radius: 8px; font-size: 13px; cursor: pointer; }
@@ -148,7 +149,6 @@
 
 <nav class="region-nav" id="regionNav"></nav>
 
-<!-- 포켓몬 상세 모달 -->
 <div class="modal-bg" id="modalBg" onclick="if(event.target===this) closeModal()">
   <div class="modal">
     <div class="modal-head">
@@ -169,7 +169,6 @@
   </div>
 </div>
 
-<!-- 클라우드 동기화 설정 모달 -->
 <div class="modal-bg" id="syncModalBg" onclick="if(event.target===this) closeSyncModal()">
   <div class="modal">
     <h3 style="margin-bottom:10px;">☁️ 실시간 클라우드 동기화</h3>
@@ -393,7 +392,7 @@ function saveLocalOnly() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 }
 
-function save(recordUndo = true) {
+function save() {
   saveLocalOnly();
   schedulePushToCloud();
   updateUndoButton();
@@ -426,7 +425,6 @@ function updateUndoButton() {
 function pad(n) { return "#" + String(n).padStart(4, "0"); }
 function normalizeRegion(r) { return r === "미발견 지방" ? "미확인" : r; }
 
-/* --- 구현 상태 오버라이드 --- */
 function getReleaseOverrideKey(id, key) {
   return `__rel_${id}_${key}`;
 }
@@ -447,7 +445,6 @@ function setManuallyReleased(id, key, released) {
   }
 }
 
-/* --- 폼 목록 통합 (리전폼 + EXTRA_FORMS, '원종' -> '기본' 변환) --- */
 function getForms(p) {
   if (EXTRA_FORMS[p.id]) return EXTRA_FORMS[p.id];
   const raw = p.forms || ["기본"];
@@ -471,7 +468,9 @@ function getFormKey(id, form) {
   }
   const p = POKEMON_DATA.find(x => x.id === id);
   const defForm = p ? getDefaultForm(p) : "기본";
-  return (form === "기본" || form === "원종" || form === defForm) ? String(id) : `${id}_${form}`;
+  const cleanForm = form === "원종" ? "기본" : form;
+  if (!cleanForm || cleanForm === defForm) return String(id);
+  return `${id}_${cleanForm}`;
 }
 
 function getRecord(id, form) {
@@ -495,7 +494,6 @@ function getCollectionCounts(id, tabKey = "normal") {
   return { count, total };
 }
 
-/* --- Firebase 실시간 동기화 --- */
 function getCloudEndpoint() {
   const url = (localStorage.getItem(FB_URL_STORAGE) || "").trim().replace(/\/+$/, "");
   const syncId = (localStorage.getItem(FB_ID_STORAGE) || "").trim();
@@ -635,7 +633,6 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 
-/* --- 스프라이트 및 특수 폼 헬퍼 --- */
 function getUnownSpriteUrl(form, isShiny = false) {
   const base = "https://raw.githubusercontent.com/PokeMiners/pogo_assets/master/Images/Pokemon%20-%20256x256/Addressable%20Assets";
   let code = form;
@@ -851,7 +848,7 @@ function setMegaVariantState(id, form, variant, checked) {
     state[fk].mega_x = true;
     state[fk].mega_y = false;
   }
-  state[fk][variant] = checked;
+  state[fk][variant] = !!checked;
   state[fk].mega = !!(state[fk].mega_x || state[fk].mega_y);
   if (checked) state[fk].normal = true;
 }
@@ -1236,12 +1233,13 @@ function isFieldChecked(rec, key) {
 
 function openModal(id, form = null) {
   const p = POKEMON_DATA.find(x => x.id === id);
+  if (!p) return;
   const forms = getForms(p);
   const targetForm = (form && forms.includes(form)) ? form : getDefaultForm(p);
 
   currentModalId = id;
   currentModalForm = targetForm;
-  const rec = getRecord(id, targetForm);
+  const rec = state[getFormKey(id, targetForm)] || {};
 
   const titleSuffix = (!COLLECTION_IDS.has(id) && forms.length > 1) ? ` (${targetForm})` : (COLLECTION_IDS.has(id) ? ` (${targetForm})` : "");
   document.getElementById("modalTitle").textContent = `${pad(p.id)} ${p.name}${titleSuffix}`;
@@ -1257,7 +1255,7 @@ function openModal(id, form = null) {
   if (forms.length > 1) {
     formTabsEl.style.display = "flex";
     formTabsEl.innerHTML = forms.map(f => {
-      const fRec = getRecord(id, f);
+      const fRec = state[getFormKey(id, f)] || {};
       const hasAny = COLLECTION_IDS.has(id)
         ? !!(fRec.normal || fRec.shiny)
         : Object.values(fRec).some(Boolean);
@@ -1351,34 +1349,43 @@ function setAllFields(checked) {
 
 function toggleField(id, form, key, checked) {
   pushUndoSnapshot();
-  const fk = getFormKey(id, form);
+  const p = POKEMON_DATA.find(x => x.id === id);
+  const targetForm = form || (p ? getDefaultForm(p) : "기본");
+  const fk = getFormKey(id, targetForm);
+
   if (COLLECTION_IDS.has(id)) {
     if (!state[fk]) state[fk] = {};
-    state[fk][key] = checked;
+    state[fk][key] = !!checked;
     if (key === "shiny" && checked) state[fk].normal = true;
     if (!state[fk].normal && !state[fk].shiny) delete state[fk];
     save();
     render();
-    openModal(id, form);
+    openModal(id, targetForm);
     return;
   }
+
   if (key === "normal" && !checked) {
     delete state[fk];
     save();
     render();
-    openModal(id, form);
+    openModal(id, targetForm);
     return;
   }
+
   if (key === "mega_x" || key === "mega_y") {
-    setMegaVariantState(id, form, key, checked);
+    setMegaVariantState(id, targetForm, key, !!checked);
   } else {
     if (!state[fk]) state[fk] = {};
-    state[fk][key] = checked;
+    state[fk][key] = !!checked;
     if (checked && key !== "normal") state[fk].normal = true;
+    if (checked && key === "normal" && activeTab === "shiny") {
+      state[fk].shiny = true;
+    }
   }
+
   save();
   render();
-  openModal(id, form);
+  openModal(id, targetForm);
 }
 
 function closeModal() { document.getElementById("modalBg").classList.remove("open"); }
