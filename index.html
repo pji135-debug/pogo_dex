@@ -209,14 +209,14 @@ function pad(n) { return "#" + String(n).padStart(4, "0"); }
 function normalizeRegion(r) { return r === "미발견 지방" ? "미확인" : r; }
 
 function getSpriteUrl(id, isShiny = false) {
+  const base = "https://raw.githubusercontent.com/PokeMiners/pogo_assets/master/Images/Pokemon%20-%20256x256/Addressable%20Assets";
+  return isShiny ? `${base}/pm${id}.s.icon.png` : `${base}/pm${id}.icon.png`;
+}
+
+function getFallbackUrl(id, isShiny = false) {
   const base = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home";
   return isShiny ? `${base}/shiny/${id}.png` : `${base}/${id}.png`;
 }
-
-function getFallbackUrl(id) {
-  return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`;
-}
-
 function getFormKey(id, form) {
   return form === "원종" ? String(id) : `${id}_${form}`;
 }
