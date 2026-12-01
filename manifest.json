@@ -1,0 +1,15 @@
+{
+  "name": "포켓몬고 도감",
+  "short_name": "포고 도감",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f4f7f6",
+  "theme_color": "#24a88e",
+  "icons": [
+    {
+      "src": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

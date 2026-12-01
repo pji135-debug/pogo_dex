@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>포켓몬고 도감</title>
+<style>
+  :root { --bg:#f4f7f6; --card:#ffffff; --muted:#e5eae8; --text:#1f2d2b; --sub:#6c7d7a; --accent:#24a88e; }
+  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 76px; }
+
+  header { position: sticky; top: 0; z-index: 10; background: #fff; border-bottom: 1px solid #dfe6e4; padding: 12px 14px 8px; }
+  .top-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+  .title { font-size: 16px; font-weight: 700; }
+  .actions { display: flex; gap: 4px; flex-wrap: wrap; }
+  .actions button { font-size: 12px; padding: 5px 8px; border: 1px solid #cbd5d2; background: #fff; border-radius: 6px; cursor: pointer; font-weight: 600; color: var(--text); }
+  .actions button.quick-btn.active { background: #f39c12; color: #fff; border-color: #f39c12; }
+  .actions button.scan-btn { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .search { width: 100%; padding: 8px 10px; border: 1px solid #d5dfdc; border-radius: 8px; font-size: 14px; margin-bottom: 8px; }
+
+  .tabs, .type-bar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar, .type-bar::-webkit-scrollbar { display: none; }
+  .tabs { margin-bottom: 4px; }
+  .tab { flex: 0 0 auto; padding: 6px 12px; border-radius: 16px; border: 1px solid #d5dfdc; background: #fff; font-size: 12px; cursor: pointer; color: var(--sub); font-weight: 600; }
+  .tab.active { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 700; }
+
+  .type-btn { flex: 0 0 auto; padding: 4px 10px; border-radius: 12px; border: 1px solid #d5dfdc; background: #f8fbfa; font-size: 11px; cursor: pointer; color: var(--sub); font-weight: 700; transition: 0.12s; }
+  .type-btn.active { color: #fff; border-color: transparent; }
+
+  .quick-banner { display: none; background: #fff4e0; color: #b97000; border-bottom: 1px solid #f7d794; font-size: 12px; padding: 7px 14px; text-align: center; font-weight: 700; }
+  .quick-banner.show { display: block; }
+
+  .status-bar { display: none; background: #1f2d2b; color: #fff; font-size: 12px; padding: 8px 14px; text-align: center; font-weight: 600; }
+  .status-bar.show { display: block; }
+
+  main { max-width: 960px; margin: 0 auto; padding: 12px; }
+  .region-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 18px 0 8px; padding-bottom: 4px; border-bottom: 2px solid #dce5e2; font-weight: 700; font-size: 14px; scroll-margin-top: 185px; }
+  .region-right { display: flex; align-items: center; gap: 6px; }
+  .region-count { color: var(--accent); font-size: 13px; }
+  .region-bulk { font-size: 11px; padding: 3px 7px; border-radius: 5px; border: 1px solid #cbd5d2; background: #fff; cursor: pointer; font-weight: 700; color: var(--text); }
+  .region-bulk.clear { color: #d63031; border-color: #f3c6c6; background: #fff6f6; }
+  .empty { text-align: center; color: var(--sub); padding: 40px 0; font-size: 14px; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 8px; }
+  .card { background: var(--muted); border: 1px solid #d6dfdc; border-radius: 10px; padding: 8px 6px; text-align: center; cursor: pointer; transition: 0.12s; display: flex; flex-direction: column; align-items: center; justify-content: center; user-select: none; }
+  .card.owned { background: var(--card); border-color: var(--accent); box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+  .sprite { width: 64px; height: 64px; object-fit: contain; margin: 2px 0; transition: filter 0.15s, opacity 0.15s; filter: brightness(0) opacity(0.28); }
+  .card.owned .sprite { filter: none; }
+  .num { font-size: 11px; color: var(--sub); font-weight: 600; }
+  .name { font-size: 13px; font-weight: 700; margin: 2px 0; color: #9aa7a4; }
+  .card.owned .name { color: var(--text); }
+  .badges { font-size: 10px; min-height: 14px; color: var(--sub); display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; }
+  .form-tags { display: flex; justify-content: center; gap: 3px; margin-top: 4px; }
+  .form-tag { font-size: 9px; padding: 1px 4px; border-radius: 4px; background: #dde4e2; color: #7b8a87; font-weight: 700; }
+  .form-tag.on { background: var(--accent); color: #fff; }
+
+  .region-nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 15; background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(6px); border-top: 1px solid #dfe6e4; padding: 8px 12px; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; justify-content: safe center; }
+  .region-nav::-webkit-scrollbar { display: none; }
+  .region-btn { flex: 0 0 auto; padding: 6px 11px; border-radius: 14px; border: 1px solid #d5dfdc; background: #f8fbfa; color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer; transition: 0.12s; }
+  .region-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .region-btn.top-btn { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 20; align-items: center; justify-content: center; padding: 16px; }
+  .modal-bg.open { display: flex; }
+  .modal { background: #fff; width: 100%; max-width: 390px; border-radius: 14px; padding: 18px; }
+  .modal-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .modal-sprite { width: 56px; height: 56px; object-fit: contain; background: #f4f7f6; border-radius: 10px; padding: 4px; }
+  .modal h3 { margin: 0 0 4px; font-size: 17px; }
+  .modal-types { display: flex; gap: 4px; flex-wrap: wrap; }
+  .type-pill { font-size: 10px; padding: 2px 7px; border-radius: 10px; color: #fff; font-weight: 700; }
+  .form-tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+  .form-tab { padding: 5px 10px; border-radius: 8px; border: 1px solid #d5dfdc; background: #f4f7f6; font-size: 12px; font-weight: 700; color: var(--sub); cursor: pointer; }
+  .form-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .bulk-actions { display: flex; gap: 8px; margin-bottom: 10px; }
+  .bulk-btn { flex: 1; padding: 7px 0; border-radius: 8px; border: 1px solid #d5dfdc; background: #f8fbfa; font-size: 12px; font-weight: 700; cursor: pointer; color: var(--text); }
+  .bulk-btn.clear { color: #d63031; border-color: #f3c6c6; background: #fff6f6; }
+  .check-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+  .check-item { display: flex; align-items: center; gap: 6px; padding: 8px; border: 1px solid #dfe6e4; border-radius: 8px; font-size: 13px; cursor: pointer; }
+  .check-item.full { grid-column: span 2; background: #f8fbfa; font-weight: 700; }
+  .modal-close { width: 100%; padding: 10px; border: none; border-radius: 8px; background: var(--accent); color: #fff; font-weight: 700; cursor: pointer; }
+</style>
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#24a88e" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+</head>
+<body>
+
+<header>
+  <div class="top-row">
+    <div class="title" id="summary">모두 (0 / 0)</div>
+    <div class="actions">
+      <button class="quick-btn" id="quickBtn" onclick="toggleQuickMode()">⚡ 빠른 체크</button>
+      <button class="scan-btn" onclick="triggerScan()">📸 캡처 등록</button>
+      <button onclick="setApiKey()">API 키</button>
+      <button onclick="exportData()">백업</button>
+      <button onclick="importData()">불러오기</button>
+    </div>
+  </div>
+  <input class="search" id="search" placeholder="검색 (예: 관동&전설, 환상, !등록, 1-151, 불꽃,물)" oninput="render()" />
+  <div class="tabs" id="tabs"></div>
+  <div class="type-bar" id="typeBar"></div>
+</header>
+
+<div class="quick-banner" id="quickBanner">⚡ 빠른 체크 모드 켜짐 — 카드를 클릭하면 현재 탭에 즉시 등록/해제됩니다.</div>
+<div class="status-bar" id="statusBar"></div>
+
+<main id="dex"></main>
+
+<nav class="region-nav" id="regionNav"></nav>
+
+<div class="modal-bg" id="modalBg" onclick="if(event.target===this) closeModal()">
+  <div class="modal">
+    <div class="modal-head">
+      <img class="modal-sprite" id="modalSprite" src="" alt="" />
+      <div>
+        <h3 id="modalTitle"></h3>
+        <div class="modal-types" id="modalTypes"></div>
+      </div>
+    </div>
+    <div class="form-tabs" id="modalFormTabs"></div>
+    <div class="bulk-actions">
+      <button class="bulk-btn" onclick="setAllFields(true)">모두 선택</button>
+      <button class="bulk-btn clear" onclick="setAllFields(false)">모두 해제</button>
+    </div>
+    <div class="check-grid" id="modalChecks"></div>
+    <button class="modal-close" onclick="closeModal()">닫기</button>
+  </div>
+</div>
+
+<script src="pokemon_data.js"></script>
+
+<script>
+const REGION_ORDER = [
+  "관동", "성도", "호연", "신오", "하나",
+  "칼로스", "알로라", "가라르", "히스이", "팔데아", "미확인"
+];
+
+// 전설 · 환상 · 울트라비스트 도감 번호
+const LEGENDARY_IDS = new Set([
+  144,145,146,150, 243,244,245,249,250,
+  377,378,379,380,381,382,383,384,
+  480,481,482,483,484,485,486,487,488,
+  638,639,640,641,642,643,644,645,646,
+  716,717,718, 772,773,785,786,787,788,789,790,791,792,800,
+  888,889,890,891,892,894,895,896,897,898,905,
+  1001,1002,1003,1004,1007,1008,1014,1015,1016,1017,1024
+]);
+
+const MYTHICAL_IDS = new Set([
+  151, 251, 385,386, 489,490,491,492,493, 494,647,648,649,
+  719,720,721, 801,802,807,808,809, 893, 1025
+]);
+
+const ULTRA_BEAST_IDS = new Set([
+  793,794,795,796,797,798,799,803,804,805,806
+]);
+
+const FORM_SHORT = { "원종": "원", "알로라": "알", "가라르": "가", "히스이": "히", "팔데아": "팔" };
+
+const TYPE_COLORS = {
+  "전체": "#4a5d5a", "노말": "#919aa2", "불꽃": "#ff9741", "물": "#3692dc",
+  "풀": "#38bf4b", "전기": "#fbd100", "얼음": "#4cd1c0", "격투": "#e0306a",
+  "독": "#b567ce", "땅": "#e87236", "비행": "#89aae3", "에스퍼": "#ff6675",
+  "벌레": "#83c300", "바위": "#c8b686", "고스트": "#4c6ab2", "드래곤": "#006fc9",
+  "악": "#5b5466", "강철": "#5a8ea2", "페어리": "#fb89eb"
+};
+const TYPE_LIST = Object.keys(TYPE_COLORS);
+
+const CATEGORIES = [
+  { key: "normal",   label: "모두",       color: "#24a88e" },
+  { key: "shiny",    label: "색이 다른",  color: "#e6a800" },
+  { key: "lucky",    label: "반짝반짝",   color: "#d49b00" },
+  { key: "xxl",      label: "XXL",        color: "#2e86de" },
+  { key: "xxs",      label: "XXS",        color: "#54a0ff" },
+  { key: "gmax",     label: "G-MAX",      color: "#d6306e" },
+  { key: "mega",     label: "메가",       color: "#8e44ad" },
+  { key: "shadow",   label: "그림자",     color: "#6c3483" },
+  { key: "purified", label: "정화",       color: "#5dade2" },
+  { key: "hundo",    label: "★100%",     color: "#e74c3c" }
+];
+
+const MODAL_FIELDS = [
+  { key: "normal",   label: "기본 등록 (모두)", full: true },
+  { key: "male",     label: "수컷 (♂)" },
+  { key: "female",   label: "암컷 (♀)" },
+  { key: "shiny",    label: "✨ 색이 다른" },
+  { key: "lucky",    label: "🍀 반짝반짝" },
+  { key: "xxl",      label: "XXL" },
+  { key: "xxs",      label: "XXS" },
+  { key: "gmax",     label: "🔴 G-MAX" },
+  { key: "mega",     label: "🧬 메가" },
+  { key: "shadow",   label: "🟣 그림자" },
+  { key: "purified", label: "💎 정화" },
+  { key: "hundo",    label: "★100%" }
+];
+
+const STORAGE_KEY = "pogo_text_dex_v3";
+const API_KEY_STORAGE = "pogo_gemini_api_key";
+let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+let activeTab = "normal";
+let activeType = "전체";
+let quickMode = false;
+let currentModalId = null;
+let currentModalForm = "원종";
+
+function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+function pad(n) { return "#" + String(n).padStart(4, "0"); }
+function normalizeRegion(r) { return r === "미발견 지방" ? "미확인" : r; }
+
+function getSpriteUrl(id, isShiny = false) {
+  const base = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home";
+  return isShiny ? `${base}/shiny/${id}.png` : `${base}/${id}.png`;
+}
+
+function getFallbackUrl(id) {
+  return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`;
+}
+
+function getFormKey(id, form) {
+  return form === "원종" ? String(id) : `${id}_${form}`;
+}
+
+function getRecord(id, form = "원종") {
+  return state[getFormKey(id, form)] || {};
+}
+
+function isOwnedAnyForm(p, tabKey) {
+  const forms = p.forms || ["원종"];
+  return forms.some(f => !!getRecord(p.id, f)[tabKey]);
+}
+
+function isAvailable(p, key) {
+  if (!p.released) return false;
+  if (key === "shiny") return !!p.shiny;
+  if (key === "gmax") return !!p.gmax;
+  if (key === "mega") return !!p.mega;
+  if (key === "shadow" || key === "purified") return !!p.shadow;
+  if (key === "lucky") return p.tradable !== false;
+  return true;
+}
+
+// 단일 검색어 토큰 매칭 (인게임 스타일)
+function matchSingleToken(p, rawToken) {
+  let token = rawToken.trim().toLowerCase();
+  if (!token) return true;
+
+  let negate = false;
+  if (token.startsWith("!")) {
+    negate = true;
+    token = token.slice(1).trim();
+    if (!token) return true;
+  }
+
+  let matched = false;
+  const region = normalizeRegion(p.region);
+  const forms = p.forms || ["원종"];
+  const types = p.types || [];
+
+  // 1. 번호 범위 (예: 1-151)
+  const rangeMatch = token.match(/^(\d+)-(\d+)$/);
+  if (rangeMatch) {
+    const start = Number(rangeMatch[1]), end = Number(rangeMatch[2]);
+    matched = p.id >= start && p.id <= end;
+  }
+  // 2. 지방 검색
+  else if (REGION_ORDER.includes(token)) {
+    matched = region === token;
+  }
+  // 3. 등급 검색
+  else if (token === "전설") {
+    matched = LEGENDARY_IDS.has(p.id);
+  } else if (token === "환상") {
+    matched = MYTHICAL_IDS.has(p.id);
+  } else if (token === "울트라비스트" || token === "울비") {
+    matched = ULTRA_BEAST_IDS.has(p.id);
+  }
+  // 4. 등록 상태 및 속성 보유 검색
+  else if (token === "등록" || token === "보유") {
+    matched = isOwnedAnyForm(p, activeTab);
+  } else if (token === "미등록") {
+    matched = !isOwnedAnyForm(p, activeTab);
+  } else if (token === "이로치" || token === "색이다른" || token === "색이 다른") {
+    matched = isOwnedAnyForm(p, "shiny");
+  } else if (token === "반짝" || token === "반짝반짝") {
+    matched = isOwnedAnyForm(p, "lucky");
+  } else if (token === "그림자") {
+    matched = isOwnedAnyForm(p, "shadow");
+  } else if (token === "정화") {
+    matched = isOwnedAnyForm(p, "purified");
+  } else if (token === "메가") {
+    matched = isOwnedAnyForm(p, "mega");
+  } else if (token === "거다이" || token === "gmax" || token === "g-max") {
+    matched = isOwnedAnyForm(p, "gmax");
+  } else if (token === "100" || token === "100%" || token === "★100%") {
+    matched = isOwnedAnyForm(p, "hundo");
+  } else if (token === "xxl") {
+    matched = isOwnedAnyForm(p, "xxl");
+  } else if (token === "xxs") {
+    matched = isOwnedAnyForm(p, "xxs");
+  } else if (token === "리전폼") {
+    matched = forms.length > 1;
+  }
+  // 5. 타입 정확 일치
+  else if (TYPE_LIST.includes(token) && token !== "전체") {
+    matched = types.includes(token);
+  }
+  // 6. 기본: 이름 / 번호 / 지방 일부 / 타입 일부
+  else {
+    matched = (
+      p.name.toLowerCase().includes(token) ||
+      String(p.id) === token ||
+      pad(p.id).includes(token) ||
+      types.some(t => t.includes(token))
+    );
+  }
+
+  return negate ? !matched : matched;
+}
+
+function matchesFilter(p, q) {
+  if (!isAvailable(p, activeTab)) return false;
+  if (activeType !== "전체" && !(p.types || []).includes(activeType)) return false;
+  if (!q) return true;
+
+  // '&' 또는 공백으로 AND 그룹 분리, 각 그룹 내 ','는 OR 조건
+  const andGroups = q.split(/[&\s]+/).filter(Boolean);
+  return andGroups.every(group => {
+    const orTerms = group.split(",").filter(Boolean);
+    return orTerms.some(term => matchSingleToken(p, term));
+  });
+}
+
+function toggleQuickMode() {
+  quickMode = !quickMode;
+  document.getElementById("quickBtn").classList.toggle("active", quickMode);
+  document.getElementById("quickBanner").classList.toggle("show", quickMode);
+  render();
+}
+
+function onCardClick(id) {
+  if (!quickMode) {
+    openModal(id, "원종");
+    return;
+  }
+  const p = POKEMON_DATA.find(x => x.id === id);
+  if (!p) return;
+  const currentlyOwned = isOwnedAnyForm(p, activeTab);
+  const forms = p.forms || ["원종"];
+
+  if (currentlyOwned) {
+    forms.forEach(f => {
+      const fk = getFormKey(id, f);
+      if (state[fk]) state[fk][activeTab] = false;
+    });
+  } else {
+    const fk = getFormKey(id, "원종");
+    if (!state[fk]) state[fk] = {};
+    state[fk][activeTab] = true;
+    if (activeTab !== "normal") state[fk].normal = true;
+  }
+  save();
+  render();
+}
+
+function setRegionAll(region, checked) {
+  const q = document.getElementById("search").value.trim().toLowerCase();
+  const list = POKEMON_DATA.filter(p =>
+    normalizeRegion(p.region) === region && matchesFilter(p, q)
+  );
+  list.forEach(p => {
+    const forms = p.forms || ["원종"];
+    if (checked) {
+      const fk = getFormKey(p.id, "원종");
+      if (!state[fk]) state[fk] = {};
+      state[fk][activeTab] = true;
+      if (activeTab !== "normal") state[fk].normal = true;
+    } else {
+      forms.forEach(f => {
+        const fk = getFormKey(p.id, f);
+        if (state[fk]) state[fk][activeTab] = false;
+      });
+    }
+  });
+  save();
+  render();
+}
+
+function selectTab(key) {
+  activeTab = key;
+  const cat = CATEGORIES.find(c => c.key === key);
+  document.documentElement.style.setProperty("--accent", cat.color);
+  renderTabs();
+  render();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function selectType(type) {
+  activeType = (activeType === type && type !== "전체") ? "전체" : type;
+  renderTypeBar();
+  render();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function scrollToRegion(region) {
+  const el = document.getElementById("region-" + region);
+  if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function renderTabs() {
+  document.getElementById("tabs").innerHTML = CATEGORIES.map(c =>
+    `<button class="tab ${activeTab===c.key?'active':''}" onclick="selectTab('${c.key}')">${c.label}</button>`
+  ).join("");
+}
+
+function renderTypeBar() {
+  document.getElementById("typeBar").innerHTML = TYPE_LIST.map(t => {
+    const isActive = activeType === t;
+    const style = isActive ? `background:${TYPE_COLORS[t]};color:${t==='전기'?'#333':'#fff'};` : "";
+    return `<button class="type-btn ${isActive?'active':''}" style="${style}" onclick="selectType('${t}')">${t}</button>`;
+  }).join("");
+}
+
+function renderRegionNav(regions) {
+  const nav = document.getElementById("regionNav");
+  if (regions.length === 0) {
+    nav.style.display = "none";
+    return;
+  }
+  nav.style.display = "flex";
+  nav.innerHTML =
+    `<button class="region-btn top-btn" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>` +
+    regions.map(r =>
+      `<button class="region-btn" onclick="scrollToRegion('${r}')">${r}</button>`
+    ).join("");
+}
+
+function render() {
+  if (typeof POKEMON_DATA === "undefined") {
+    document.getElementById("dex").innerHTML =
+      `<div class="empty">pokemon_data.js를 찾을 수 없습니다.<br>pogo_dex.html과 같은 폴더에 있는지 확인해 주세요.</div>`;
+    renderRegionNav([]);
+    return;
+  }
+
+  const q = document.getElementById("search").value.trim().toLowerCase();
+  const filtered = POKEMON_DATA.filter(p => matchesFilter(p, q));
+
+  const presentRegions = new Set(filtered.map(p => normalizeRegion(p.region)));
+  const regions = REGION_ORDER.filter(r => presentRegions.has(r));
+
+  let totalOwned = 0;
+  let html = "";
+  const isShinyTab = activeTab === "shiny";
+
+  if (filtered.length === 0) {
+    html = `<div class="empty">조건에 맞는 포켓몬이 없습니다.</div>`;
+  } else {
+    regions.forEach(region => {
+      const list = filtered.filter(p => normalizeRegion(p.region) === region);
+      const ownedCount = list.filter(p => isOwnedAnyForm(p, activeTab)).length;
+      totalOwned += ownedCount;
+
+      const bulkBtns = quickMode
+        ? `<button class="region-bulk" onclick="setRegionAll('${region}', true)">전체 선택</button>
+           <button class="region-bulk clear" onclick="setRegionAll('${region}', false)">전체 해제</button>`
+        : "";
+
+      html += `
+        <div class="region-header" id="region-${region}">
+          <span>${region}</span>
+          <div class="region-right">
+            ${bulkBtns}
+            <span class="region-count">${ownedCount} / ${list.length}</span>
+          </div>
+        </div>
+        <div class="grid">`;
+
+      list.forEach(p => {
+        const forms = p.forms || ["원종"];
+        const isOwned = isOwnedAnyForm(p, activeTab);
+        const baseRec = getRecord(p.id, "원종");
+        const badges = [
+          baseRec.shiny ? "✨" : "",
+          baseRec.lucky ? "🍀" : "",
+          baseRec.xxl ? "L" : "",
+          baseRec.xxs ? "S" : "",
+          baseRec.gmax ? "G" : "",
+          baseRec.mega ? "🧬" : "",
+          baseRec.shadow ? "🟣" : "",
+          baseRec.purified ? "💎" : "",
+          baseRec.hundo ? "★" : ""
+        ].filter(Boolean).join(" ");
+
+        const formTagsHtml = forms.length > 1
+          ? `<div class="form-tags">${forms.map(f => {
+              const on = !!getRecord(p.id, f)[activeTab];
+              return `<span class="form-tag ${on ? 'on' : ''}">${FORM_SHORT[f] || f}</span>`;
+            }).join("")}</div>`
+          : "";
+
+        html += `
+          <div class="card ${isOwned ? 'owned' : ''}" onclick="onCardClick(${p.id})">
+            <div class="num">${pad(p.id)}</div>
+            <img class="sprite" src="${getSpriteUrl(p.id, isShinyTab)}" loading="lazy" alt="${p.name}" onerror="this.onerror=null;this.src='${getFallbackUrl(p.id)}'" />
+            <div class="name">${p.name}</div>
+            <div class="badges">${badges}</div>
+            ${formTagsHtml}
+          </div>`;
+      });
+      html += `</div>`;
+    });
+  }
+
+  document.getElementById("dex").innerHTML = html;
+  renderRegionNav(regions);
+
+  const tabLabel = CATEGORIES.find(c => c.key === activeTab).label;
+  const typeLabel = activeType === "전체" ? "" : ` · ${activeType}`;
+  document.getElementById("summary").textContent = `${tabLabel}${typeLabel} (${totalOwned} / ${filtered.length})`;
+}
+
+function openModal(id, form = "원종") {
+  currentModalId = id;
+  currentModalForm = form;
+  const p = POKEMON_DATA.find(x => x.id === id);
+  const forms = p.forms || ["원종"];
+  const rec = getRecord(id, form);
+
+  document.getElementById("modalTitle").textContent = `${pad(p.id)} ${p.name}`;
+  document.getElementById("modalTypes").innerHTML = (p.types || []).map(t =>
+    `<span class="type-pill" style="background:${TYPE_COLORS[t] || '#777'};color:${t==='전기'?'#333':'#fff'}">${t}</span>`
+  ).join("");
+
+  const spriteEl = document.getElementById("modalSprite");
+  spriteEl.src = getSpriteUrl(id, activeTab === "shiny");
+  spriteEl.onerror = () => { spriteEl.onerror = null; spriteEl.src = getFallbackUrl(id); };
+
+  const formTabsEl = document.getElementById("modalFormTabs");
+  if (forms.length > 1) {
+    formTabsEl.style.display = "flex";
+    formTabsEl.innerHTML = forms.map(f =>
+      `<button class="form-tab ${f === form ? 'active' : ''}" onclick="openModal(${id}, '${f}')">${f}</button>`
+    ).join("");
+  } else {
+    formTabsEl.style.display = "none";
+    formTabsEl.innerHTML = "";
+  }
+
+  const availableFields = MODAL_FIELDS.filter(f => isAvailable(p, f.key));
+  document.getElementById("modalChecks").innerHTML = availableFields.map(f => `
+    <label class="check-item ${f.full ? 'full' : ''}">
+      <input type="checkbox" ${rec[f.key] ? "checked" : ""} onchange="toggleField(${id}, '${form}', '${f.key}', this.checked)" />
+      <span>${f.label}</span>
+    </label>
+  `).join("");
+  document.getElementById("modalBg").classList.add("open");
+}
+
+function setAllFields(checked) {
+  if (currentModalId === null) return;
+  const p = POKEMON_DATA.find(x => x.id === currentModalId);
+  const fk = getFormKey(currentModalId, currentModalForm);
+  if (checked) {
+    if (!state[fk]) state[fk] = {};
+    MODAL_FIELDS.filter(f => isAvailable(p, f.key)).forEach(f => {
+      state[fk][f.key] = true;
+    });
+  } else {
+    delete state[fk];
+  }
+  save();
+  render();
+  openModal(currentModalId, currentModalForm);
+}
+
+function toggleField(id, form, key, checked) {
+  const fk = getFormKey(id, form);
+  if (!state[fk]) state[fk] = {};
+  state[fk][key] = checked;
+  if (checked && key !== "normal") state[fk].normal = true;
+  save();
+  render();
+  if (key !== "normal" && checked) openModal(id, form);
+}
+
+function closeModal() { document.getElementById("modalBg").classList.remove("open"); }
+
+function setApiKey() {
+  const current = localStorage.getItem(API_KEY_STORAGE) || "";
+  const key = prompt("Gemini API 키를 입력하세요 (브라우저에만 저장됩니다):", current);
+  if (key !== null) {
+    localStorage.setItem(API_KEY_STORAGE, key.trim());
+    alert(key.trim() ? "API 키가 저장되었습니다." : "API 키가 삭제되었습니다.");
+  }
+}
+
+function setStatus(msg) {
+  const bar = document.getElementById("statusBar");
+  if (!msg) { bar.classList.remove("show"); bar.textContent = ""; }
+  else { bar.textContent = msg; bar.classList.add("show"); }
+}
+
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.split(",")[1]);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+async function analyzeScreenshot(file, apiKey) {
+  const base64 = await fileToBase64(file);
+  const promptText = `포켓몬고 인게임 도감 상세 화면 스크린샷을 분석해서 아래 JSON 형식으로만 답하세요.
+규칙:
+- id: 화면에 보이는 전국도감 번호(정수). 예: 0001 이상해씨 -> 1
+- form: 리전폼이 명시되어 있으면 "알로라", "가라르", "히스이", "팔데아" 중 하나, 아니면 "원종"
+- male, female: 상단 성별 아이콘(♂ 파란색, ♀ 빨간색)이 활성화(컬러)되어 있으면 true, 회색/없으면 false
+- normal, shiny(색이 다른), hundo(★100%), lucky(반짝반짝), xxl(XXL), xxs(XXS), gmax(G-MAX), mega(메가), shadow(그림자), purified(정화): 하단 카드가 컬러 포켓몬으로 표시되면 true, 파란 실루엣이거나 화면에 없으면 false.
+
+출력 JSON 스키마:
+{"id":1,"form":"원종","normal":true,"male":true,"female":true,"shiny":false,"lucky":true,"xxl":false,"xxs":false,"gmax":false,"mega":false,"shadow":true,"purified":true}`;
+
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{
+          parts: [
+            { text: promptText },
+            { inline_data: { mime_type: file.type || "image/jpeg", data: base64 } }
+          ]
+        }],
+        generationConfig: { responseMimeType: "application/json", temperature: 0 }
+      })
+    }
+  );
+  if (!res.ok) throw new Error(`API 오류 (${res.status})`);
+  const data = await res.json();
+  const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+  return JSON.parse(text);
+}
+
+function triggerScan() {
+  let apiKey = localStorage.getItem(API_KEY_STORAGE);
+  if (!apiKey) {
+    setApiKey();
+    apiKey = localStorage.getItem(API_KEY_STORAGE);
+    if (!apiKey) return;
+  }
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = "image/*";
+  input.multiple = true;
+  input.onchange = async e => {
+    const files = Array.from(e.target.files);
+    if (!files.length) return;
+    let ok = 0, fail = 0;
+    const logs = [];
+
+    for (let i = 0; i < files.length; i++) {
+      setStatus(`캡처 분석 중... (${i + 1} / ${files.length}) ${files[i].name}`);
+      try {
+        const r = await analyzeScreenshot(files[i], apiKey);
+        const p = POKEMON_DATA.find(x => x.id === Number(r.id));
+        if (!p) throw new Error("도감 번호 인식 실패");
+
+        const form = (p.forms || ["원종"]).includes(r.form) ? r.form : "원종";
+        const fk = getFormKey(p.id, form);
+        if (!state[fk]) state[fk] = {};
+
+        const keys = ["normal","male","female","shiny","lucky","xxl","xxs","gmax","mega","shadow","purified","hundo"];
+        keys.forEach(k => {
+          if (r[k] === true && isAvailable(p, k)) state[fk][k] = true;
+        });
+        if (Object.values(state[fk]).some(Boolean)) state[fk].normal = true;
+
+        ok++;
+        logs.push(`✔ ${pad(p.id)} ${p.name} (${form})`);
+      } catch (err) {
+        fail++;
+        logs.push(`✘ ${files[i].name}: ${err.message}`);
+      }
+    }
+    save();
+    render();
+    setStatus("");
+    alert(`캡처 인식 완료 (성공 ${ok}건 / 실패 ${fail}건)\n\n` + logs.join("\n"));
+  };
+  input.click();
+}
+
+function exportData() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "pogo_dex_backup.json";
+  a.click();
+}
+
+function importData() {
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = ".json";
+  input.onchange = e => {
+    const reader = new FileReader();
+    reader.onload = () => { state = JSON.parse(reader.result); save(); render(); };
+    reader.readAsText(e.target.files[0]);
+  };
+  input.click();
+}
+
+renderTabs();
+renderTypeBar();
+render();
+</script>
+<script>
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./sw.js");
+  }
+</script>
+</body>
+</html>
