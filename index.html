@@ -19,6 +19,7 @@
   .actions { display: flex; gap: 4px; flex-wrap: wrap; }
   .actions button { font-size: 12px; padding: 5px 8px; border: 1px solid #cbd5d2; background: #fff; border-radius: 6px; cursor: pointer; font-weight: 600; color: var(--text); }
   .actions button.quick-btn.active { background: #f39c12; color: #fff; border-color: #f39c12; }
+  .actions button.unreleased-btn.active { background: #576574; color: #fff; border-color: #576574; }
   .actions button.scan-btn { background: var(--accent); color: #fff; border-color: var(--accent); }
   .actions button.sync-btn.connected { background: #e8f8f5; border-color: #24a88e; color: #167a66; }
   .search { width: 100%; padding: 8px 10px; border: 1px solid #d5dfdc; border-radius: 8px; font-size: 14px; margin-bottom: 8px; }
@@ -49,15 +50,19 @@
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 8px; }
   .card { background: var(--muted); border: 1px solid #d6dfdc; border-radius: 10px; padding: 8px 6px; text-align: center; cursor: pointer; transition: 0.12s; display: flex; flex-direction: column; align-items: center; justify-content: center; user-select: none; }
   .card.owned { background: var(--card); border-color: var(--accent); box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+  .card.unreleased { opacity: 0.72; border-style: dashed; }
   .sprite { width: 64px; height: 64px; object-fit: contain; margin: 2px 0; transition: filter 0.15s, opacity 0.15s; filter: brightness(0) opacity(0.28); }
   .card.owned .sprite { filter: none; }
   .num { font-size: 11px; color: var(--sub); font-weight: 600; }
   .name { font-size: 13px; font-weight: 700; margin: 2px 0; color: #9aa7a4; }
   .card.owned .name { color: var(--text); }
   .badges { font-size: 10px; min-height: 14px; color: var(--sub); display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; }
-  .form-tags { display: flex; justify-content: center; gap: 3px; margin-top: 4px; }
+  .unreleased-tag { font-size: 9px; padding: 1px 5px; border-radius: 4px; background: #d5dddb; color: #576574; font-weight: 700; }
+  .form-tags { display: flex; justify-content: center; gap: 2px; margin-top: 4px; flex-wrap: wrap; max-width: 100%; }
   .form-tag { font-size: 9px; padding: 1px 4px; border-radius: 4px; background: #dde4e2; color: #7b8a87; font-weight: 700; }
   .form-tag.on { background: var(--accent); color: #fff; }
+  .unown-summary { font-size: 9px; padding: 1px 6px; border-radius: 6px; background: #e2e8e6; color: #4a5d5a; font-weight: 700; margin-top: 3px; }
+  .unown-summary.on { background: var(--accent); color: #fff; }
 
   .region-nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 15; background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(6px); border-top: 1px solid #dfe6e4; padding: 8px 12px; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; justify-content: safe center; }
   .region-nav::-webkit-scrollbar { display: none; }
@@ -67,21 +72,24 @@
 
   .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 20; align-items: center; justify-content: center; padding: 16px; }
   .modal-bg.open { display: flex; }
-  .modal { background: #fff; width: 100%; max-width: 390px; border-radius: 14px; padding: 18px; }
+  .modal { background: #fff; width: 100%; max-width: 390px; max-height: 88vh; overflow-y: auto; border-radius: 14px; padding: 18px; }
   .modal-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
   .modal-sprite { width: 56px; height: 56px; object-fit: contain; background: #f4f7f6; border-radius: 10px; padding: 4px; }
   .modal h3 { margin: 0 0 4px; font-size: 17px; }
   .modal-types { display: flex; gap: 4px; flex-wrap: wrap; }
   .type-pill { font-size: 10px; padding: 2px 7px; border-radius: 10px; color: #fff; font-weight: 700; }
-  .form-tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
-  .form-tab { padding: 5px 10px; border-radius: 8px; border: 1px solid #d5dfdc; background: #f4f7f6; font-size: 12px; font-weight: 700; color: var(--sub); cursor: pointer; }
+  .form-tabs { display: flex; gap: 5px; margin-bottom: 12px; flex-wrap: wrap; }
+  .form-tab { padding: 5px 9px; border-radius: 8px; border: 1px solid #d5dfdc; background: #f4f7f6; font-size: 11px; font-weight: 700; color: var(--sub); cursor: pointer; }
   .form-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .form-tab.has-reg:not(.active) { border-color: var(--accent); color: var(--text); background: #eef9f6; }
   .bulk-actions { display: flex; gap: 8px; margin-bottom: 10px; }
   .bulk-btn { flex: 1; padding: 7px 0; border-radius: 8px; border: 1px solid #d5dfdc; background: #f8fbfa; font-size: 12px; font-weight: 700; cursor: pointer; color: var(--text); }
   .bulk-btn.clear { color: #d63031; border-color: #f3c6c6; background: #fff6f6; }
   .check-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
   .check-item { display: flex; align-items: center; gap: 6px; padding: 8px; border: 1px solid #dfe6e4; border-radius: 8px; font-size: 13px; cursor: pointer; }
   .check-item.full { grid-column: span 2; background: #f8fbfa; font-weight: 700; }
+  .check-item.unreleased-item { border-style: dashed; background: #fafcfb; color: var(--sub); }
+  .unreleased-divider { grid-column: span 2; font-size: 11px; color: var(--sub); font-weight: 700; margin-top: 6px; padding-top: 6px; border-top: 1px dashed #d5dfdc; }
   .modal-close { width: 100%; padding: 10px; border: none; border-radius: 8px; background: var(--accent); color: #fff; font-weight: 700; cursor: pointer; }
 
   .sync-field { margin-bottom: 12px; }
@@ -101,6 +109,7 @@
     <div class="title" id="summary">모두 (0 / 0)</div>
     <div class="actions">
       <button class="quick-btn" id="quickBtn" onclick="toggleQuickMode()">⚡ 빠른 체크</button>
+      <button class="unreleased-btn" id="unreleasedBtn" onclick="toggleUnreleased()">👁️ 미구현</button>
       <button class="scan-btn" onclick="triggerScan()">📸 캡처 등록</button>
       <button class="sync-btn" id="syncBtn" onclick="openSyncModal()">☁️ 동기화</button>
       <button onclick="setApiKey()">API 키</button>
@@ -108,7 +117,7 @@
       <button onclick="importData()">불러오기</button>
     </div>
   </div>
-  <input class="search" id="search" placeholder="검색 (예: 관동&전설, 메가진화, !등록, 1-151)" oninput="render()" />
+  <input class="search" id="search" placeholder="검색 (예: 관동&전설, 메가진화, 루가루암, 미구현, !등록)" oninput="render()" />
   <div class="tabs" id="tabs"></div>
   <div class="type-bar" id="typeBar"></div>
 </header>
@@ -131,7 +140,7 @@
       </div>
     </div>
     <div class="form-tabs" id="modalFormTabs"></div>
-    <div class="bulk-actions">
+    <div class="bulk-actions" id="modalBulkActions">
       <button class="bulk-btn" onclick="setAllFields(true)">모두 선택</button>
       <button class="bulk-btn clear" onclick="setAllFields(false)">모두 해제</button>
     </div>
@@ -190,14 +199,92 @@ const ULTRA_BEAST_IDS = new Set([
   793,794,795,796,797,798,799,803,804,805,806
 ]);
 
+// 안농 (#201) 28종 폼
+const UNOWN_FORMS = [
+  "A","B","C","D","E","F","G","H","I","J","K","L","M",
+  "N","O","P","Q","R","S","T","U","V","W","X","Y","Z",
+  "!","?"
+];
+
+// 리전폼 외 주요 폼 체인지 포켓몬 정의 (첫 번째 항목이 기존 기본 데이터와 호환)
+const EXTRA_FORMS = {
+  201: UNOWN_FORMS,                                        // 안농 (28종)
+  351: ["기본", "태양", "빗방울", "설운"],                 // 캐스퐁
+  386: ["노말", "어택", "디펜스", "스피드"],               // 테오키스
+  412: ["초목", "모래땅", "슈레"],                         // 도롱충이
+  413: ["초목", "모래땅", "슈레"],                         // 도롱마담
+  421: ["네거", "포지"],                                   // 체리꼬
+  422: ["서쪽", "동쪽"],                                   // 깝질무
+  423: ["서쪽", "동쪽"],                                   // 트리토돈
+  479: ["기본", "히트", "워시", "프로스트", "스핀", "커트"], // 로토무
+  483: ["기본", "오리진"],                                 // 디아루가
+  484: ["기본", "오리진"],                                 // 펄기아
+  487: ["어나더", "오리진"],                               // 기라티나
+  492: ["랜드", "스카이"],                                 // 쉐이미
+  550: ["적색근", "청색근", "백색근"],                     // 배쓰나이
+  555: ["노말", "달마"],                                   // 불비달마
+  585: ["봄", "여름", "가을", "겨울"],                     // 사철록
+  586: ["봄", "여름", "가을", "겨울"],                     // 바라철록
+  641: ["화신", "영물"],                                   // 토네로스
+  642: ["화신", "영물"],                                   // 볼트로스
+  645: ["화신", "영물"],                                   // 랜드로스
+  646: ["기본", "블랙", "화이트"],                         // 큐레무
+  647: ["평상", "각오"],                                   // 켈디오
+  648: ["보이스", "스텝"],                                 // 메로엣타
+  649: ["기본", "아쿠아", "일렉트릭", "블레이즈", "프리즈"], // 게노세크트
+  676: ["야생", "하트", "스타", "다이아", "레이디", "마담", "젠틀", "퀸", "가부키", "킹덤"], // 트리미앙
+  718: ["50%", "10%", "퍼펙트"],                           // 지가르데
+  720: ["굴레", "해방"],                                   // 후파
+  741: ["이글이글", "파칙파칙", "훌라훌라", "하늘하늘"],   // 춤추새
+  745: ["한낮", "한밤", "황혼"],                           // 루가루암 (한낮·한밤·황혼)
+  746: ["단독", "군집"],                                   // 약어리
+  774: ["유성", "코어"],                                   // 메테노
+  800: ["기본", "황혼", "새벽"],                           // 네크로즈마
+  849: ["하이", "로우"],                                   // 스트린더
+  875: ["아이스", "나이스"],                               // 빙큐보
+  876: ["수컷", "암컷"],                                   // 에써르
+  877: ["만복", "배고픔"],                                 // 모르페코
+  888: ["역전", "검왕"],                                   // 자시안
+  889: ["역전", "방패왕"],                                 // 자마젠타
+  892: ["일격", "연격"],                                   // 우라오스
+  898: ["기본", "백마", "흑마"],                           // 버드렉스
+  901: ["기본", "붉은달"],                                 // 다투곰
+  902: ["수컷", "암컷"],                                   // 대쓰여너
+  905: ["화신", "영물"],                                   // 러브로스
+  916: ["수컷", "암컷"],                                   // 퍼퓨돈
+  925: ["세식구", "네식구"],                               // 파밀리쥐
+  964: ["나이브", "마이티"],                               // 돌핀맨
+  978: ["젖힌", "늘어진", "뻗은"],                         // 싸리용
+  982: ["두마디", "세마디"],                               // 노고고치
+  999: ["상자", "도보"],                                   // 모으령
+  1017: ["벽록", "우물", "화덕", "주춧돌"],                // 오거폰
+  1024: ["노말", "테라스탈", "스텔라"]                     // 테라파고스
+};
+
+const FORM_SHORT = {
+  "기본": "기", "알로라": "알", "가라르": "가", "히스이": "히", "팔데아": "팔",
+  "오리진": "오", "어나더": "어", "랜드": "랜", "스카이": "스",
+  "화신": "화", "영물": "영", "블랙": "블", "화이트": "화",
+  "평상": "평", "각오": "각", "보이스": "보", "스텝": "스",
+  "굴레": "굴", "해방": "해", "황혼": "황", "새벽": "새",
+  "역전": "역", "검왕": "검", "방패왕": "방", "일격": "일", "연격": "연",
+  "백마": "백", "흑마": "흑", "붉은달": "붉", "도보": "도", "상자": "상",
+  "벽록": "벽", "우물": "우", "화덕": "화", "주춧돌": "주",
+  "테라스탈": "테", "스텔라": "스",
+  "태양": "태", "빗방울": "빗", "설운": "설",
+  "노말": "노", "어택": "어", "디펜스": "디", "스피드": "스",
+  "히트": "히", "워시": "워", "프로스트": "프", "스핀": "스", "커트": "커",
+  "한낮": "낮", "한밤": "밤", "50%": "50", "10%": "10", "퍼펙트": "퍼"
+};
+
+const MEGA_XY_IDS = new Set([6, 150]);
+
 const MEGA_SUFFIX = {
   6: "fMEGA_X",
   150: "fMEGA_X",
   382: "fPRIMAL",
   383: "fPRIMAL"
 };
-
-const FORM_SHORT = { "원종": "원", "알로라": "알", "가라르": "가", "히스이": "히", "팔데아": "팔" };
 
 const TYPE_COLORS = {
   "전체": "#4a5d5a", "노말": "#919aa2", "불꽃": "#ff9741", "물": "#3692dc",
@@ -245,8 +332,9 @@ let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
 let activeTab = "normal";
 let activeType = "전체";
 let quickMode = false;
+let showUnreleased = false;
 let currentModalId = null;
-let currentModalForm = "원종";
+let currentModalForm = "기본";
 
 let syncTimer = null;
 let eventSource = null;
@@ -263,6 +351,44 @@ function save() {
 
 function pad(n) { return "#" + String(n).padStart(4, "0"); }
 function normalizeRegion(r) { return r === "미발견 지방" ? "미확인" : r; }
+
+/* --- 폼 목록 통합 (리전폼 + EXTRA_FORMS, '원종' -> '기본' 변환) --- */
+function getForms(p) {
+  if (EXTRA_FORMS[p.id]) return EXTRA_FORMS[p.id];
+  const raw = p.forms || ["기본"];
+  return raw.map(f => f === "원종" ? "기본" : f);
+}
+
+function getDefaultForm(p) {
+  return getForms(p)[0];
+}
+
+function getFormKey(id, form) {
+  if (id === 201) {
+    if (form === "A") return "201";
+    if (form === "!") return "201_EXCLAMATION";
+    if (form === "?") return "201_QUESTION";
+    return `201_${form}`;
+  }
+  const p = POKEMON_DATA.find(x => x.id === id);
+  const defForm = p ? getDefaultForm(p) : "기본";
+  return (form === "기본" || form === "원종" || form === defForm) ? String(id) : `${id}_${form}`;
+}
+
+function getRecord(id, form) {
+  const p = POKEMON_DATA.find(x => x.id === id);
+  const targetForm = form || (p ? getDefaultForm(p) : "기본");
+  return state[getFormKey(id, targetForm)] || {};
+}
+
+function getUnownCounts(tabKey = "normal") {
+  const keyToCheck = tabKey === "shiny" ? "shiny" : "normal";
+  let count = 0;
+  UNOWN_FORMS.forEach(f => {
+    if (!!getRecord(201, f)[keyToCheck]) count++;
+  });
+  return count;
+}
 
 /* --- Firebase 실시간 동기화 --- */
 function getCloudEndpoint() {
@@ -318,7 +444,6 @@ async function pullFromCloud(isInitialConnect = false) {
     const data = await res.json();
 
     if (!data || !data.state) {
-      // 클라우드가 비어있고 현재 기기에 기존 기록이 있으면 자동 업로드
       if (Object.keys(state).length > 0) {
         await pushToCloud();
       }
@@ -355,7 +480,6 @@ function startRealtimeListener() {
   updateSyncButton("☁️ 연동됨");
   eventSource = new EventSource(endpoint);
   const onCloudEvent = () => {
-    // 방금 내 기기에서 보낸 직후 이벤트는 무시
     if (Date.now() - lastPushTime < 1500) return;
     pullFromCloud(false);
   };
@@ -400,16 +524,29 @@ function disconnectSync() {
   alert("클라우드 동기화가 해제되었습니다. (현재 기기의 기록은 유지됩니다)");
 }
 
-// 모바일 앱을 백그라운드에서 다시 열 때 최신 상태 즉시 확인
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && getCloudEndpoint()) {
     pullFromCloud(false);
   }
 });
 
-/* --- 스프라이트 및 필터 로직 --- */
-function getSpriteUrl(id, tabKey = "normal") {
+/* --- 스프라이트 및 특수 폼 헬퍼 --- */
+function getUnownSpriteUrl(form, isShiny = false) {
   const base = "https://raw.githubusercontent.com/PokeMiners/pogo_assets/master/Images/Pokemon%20-%20256x256/Addressable%20Assets";
+  let code = form;
+  if (form === "!") code = "EXCLAMATION";
+  else if (form === "?") code = "QUESTION";
+  return isShiny
+    ? `${base}/pm201.f${code}.s.icon.png`
+    : `${base}/pm201.f${code}.icon.png`;
+}
+
+function getSpriteUrl(id, tabKey = "normal", customSuffix = null, form = null) {
+  if (id === 201 && form) {
+    return getUnownSpriteUrl(form, tabKey === "shiny");
+  }
+  const base = "https://raw.githubusercontent.com/PokeMiners/pogo_assets/master/Images/Pokemon%20-%20256x256/Addressable%20Assets";
+  if (customSuffix) return `${base}/pm${id}.${customSuffix}.icon.png`;
   if (tabKey === "shiny") return `${base}/pm${id}.s.icon.png`;
   if (tabKey === "mega") {
     const suffix = MEGA_SUFFIX[id] || "fMEGA";
@@ -419,32 +556,49 @@ function getSpriteUrl(id, tabKey = "normal") {
   return `${base}/pm${id}.icon.png`;
 }
 
-function getFallbackUrl(id, tabKey = "normal") {
+function getFallbackUrl(id, tabKey = "normal", fallbackId = null) {
   const base = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home";
-  return tabKey === "shiny" ? `${base}/shiny/${id}.png` : `${base}/${id}.png`;
+  const targetId = fallbackId || id;
+  return tabKey === "shiny" ? `${base}/shiny/${targetId}.png` : `${base}/${targetId}.png`;
 }
 
-function getFormKey(id, form) {
-  return form === "원종" ? String(id) : `${id}_${form}`;
-}
-
-function getRecord(id, form = "원종") {
-  return state[getFormKey(id, form)] || {};
+function hasMegaVariant(rec, variant) {
+  if (!rec) return false;
+  if (rec[variant] !== undefined) return !!rec[variant];
+  return variant === "mega_x" && !!rec.mega;
 }
 
 function isOwnedAnyForm(p, tabKey) {
-  const forms = p.forms || ["원종"];
+  const forms = getForms(p);
+  if (tabKey === "mega_x" || tabKey === "mega_y") {
+    return forms.some(f => hasMegaVariant(getRecord(p.id, f), tabKey));
+  }
+  if (tabKey === "mega" && MEGA_XY_IDS.has(p.id)) {
+    return forms.some(f => {
+      const r = getRecord(p.id, f);
+      return hasMegaVariant(r, "mega_x") || hasMegaVariant(r, "mega_y") || !!r.mega;
+    });
+  }
   return forms.some(f => !!getRecord(p.id, f)[tabKey]);
 }
 
-function isAvailable(p, key) {
+function isApiAvailable(p, key) {
   if (!p.released) return false;
   if (key === "shiny") return !!p.shiny;
   if (key === "gmax") return !!p.gmax;
-  if (key === "mega") return !!p.mega;
+  if (key === "mega" || key === "mega_x" || key === "mega_y") return !!p.mega;
   if (key === "shadow" || key === "purified") return !!p.shadow;
   if (key === "lucky") return p.tradable !== false;
   return true;
+}
+
+function isAvailable(p, key) {
+  return isApiAvailable(p, key) || isOwnedAnyForm(p, key);
+}
+
+function hasUnreleasedQueryToken(q) {
+  if (!q) return false;
+  return q.split(/[&\s,]+/).some(t => t.replace(/^!+/, "").trim() === "미구현");
 }
 
 function matchSingleToken(p, rawToken) {
@@ -460,7 +614,7 @@ function matchSingleToken(p, rawToken) {
 
   let matched = false;
   const region = normalizeRegion(p.region);
-  const forms = p.forms || ["원종"];
+  const forms = getForms(p);
   const types = p.types || [];
 
   const rangeMatch = token.match(/^(\d+)-(\d+)$/);
@@ -478,18 +632,22 @@ function matchSingleToken(p, rawToken) {
   } else if (token === "울트라비스트" || token === "울비") {
     matched = ULTRA_BEAST_IDS.has(p.id);
   }
-  else if (token === "등록" || token === "보유") {
+  else if (token === "미구현") {
+    matched = !isAvailable(p, activeTab);
+  } else if (token === "구현") {
+    matched = isAvailable(p, activeTab);
+  } else if (token === "등록" || token === "보유") {
     matched = isOwnedAnyForm(p, activeTab);
   } else if (token === "미등록") {
     matched = !isOwnedAnyForm(p, activeTab);
   } else if (token === "이로치" || token === "색이다른" || token === "색이 다른") {
-    matched = !!p.shiny;
+    matched = !!p.shiny || isOwnedAnyForm(p, "shiny");
   } else if (token === "그림자" || token === "정화") {
-    matched = !!p.shadow;
+    matched = !!p.shadow || isOwnedAnyForm(p, "shadow") || isOwnedAnyForm(p, "purified");
   } else if (token === "메가" || token === "메가진화" || token === "메가가능") {
-    matched = !!p.mega;
+    matched = !!p.mega || isOwnedAnyForm(p, "mega");
   } else if (token === "거다이" || token === "gmax" || token === "g-max") {
-    matched = !!p.gmax;
+    matched = !!p.gmax || isOwnedAnyForm(p, "gmax");
   } else if (token === "반짝" || token === "반짝반짝") {
     matched = isOwnedAnyForm(p, "lucky");
   } else if (token === "100" || token === "100%" || token === "★100%") {
@@ -499,6 +657,8 @@ function matchSingleToken(p, rawToken) {
   } else if (token === "xxs") {
     matched = isOwnedAnyForm(p, "xxs");
   } else if (token === "리전폼") {
+    matched = (p.forms || []).length > 1;
+  } else if (token === "폼" || token === "폼체인지") {
     matched = forms.length > 1;
   }
   else if (TYPE_LIST.includes(token) && token !== "전체") {
@@ -507,9 +667,11 @@ function matchSingleToken(p, rawToken) {
   else {
     matched = (
       p.name.toLowerCase().includes(token) ||
+      (p.id === 201 && (token === "언노운" || token === "unown")) ||
       String(p.id) === token ||
       pad(p.id).includes(token) ||
-      types.some(t => t.includes(token))
+      types.some(t => t.includes(token)) ||
+      forms.some(f => f !== "기본" && f.toLowerCase().includes(token))
     );
   }
 
@@ -517,7 +679,8 @@ function matchSingleToken(p, rawToken) {
 }
 
 function matchesFilter(p, q) {
-  if (!isAvailable(p, activeTab)) return false;
+  const allowUnreleased = showUnreleased || hasUnreleasedQueryToken(q);
+  if (!allowUnreleased && !isAvailable(p, activeTab)) return false;
   if (activeType !== "전체" && !(p.types || []).includes(activeType)) return false;
   if (!q) return true;
 
@@ -535,29 +698,62 @@ function toggleQuickMode() {
   render();
 }
 
-function onCardClick(id) {
-  if (!quickMode) {
-    openModal(id, "원종");
-    return;
+function toggleUnreleased() {
+  showUnreleased = !showUnreleased;
+  document.getElementById("unreleasedBtn").classList.toggle("active", showUnreleased);
+  render();
+}
+
+function setMegaVariantState(id, form, variant, checked) {
+  const fk = getFormKey(id, form);
+  if (!state[fk]) state[fk] = {};
+  if (state[fk].mega && state[fk].mega_x === undefined && state[fk].mega_y === undefined) {
+    state[fk].mega_x = true;
+    state[fk].mega_y = false;
   }
+  state[fk][variant] = checked;
+  state[fk].mega = !!(state[fk].mega_x || state[fk].mega_y);
+  if (checked) state[fk].normal = true;
+}
+
+function onCardClick(id, variant = null) {
   const p = POKEMON_DATA.find(x => x.id === id);
   if (!p) return;
-  const currentlyOwned = isOwnedAnyForm(p, activeTab);
-  const forms = p.forms || ["원종"];
 
-  if (currentlyOwned) {
-    forms.forEach(f => {
-      const fk = getFormKey(id, f);
-      if (state[fk]) {
-        if (activeTab === "normal") delete state[fk];
-        else state[fk][activeTab] = false;
-      }
-    });
+  if (!quickMode) {
+    openModal(id, getDefaultForm(p));
+    return;
+  }
+
+  const targetKey = variant || activeTab;
+  const currentlyOwned = isOwnedAnyForm(p, targetKey);
+  const forms = getForms(p);
+  const defForm = getDefaultForm(p);
+
+  if (variant === "mega_x" || variant === "mega_y") {
+    if (currentlyOwned) {
+      forms.forEach(f => {
+        const fk = getFormKey(id, f);
+        if (state[fk]) setMegaVariantState(id, f, variant, false);
+      });
+    } else {
+      setMegaVariantState(id, defForm, variant, true);
+    }
   } else {
-    const fk = getFormKey(id, "원종");
-    if (!state[fk]) state[fk] = {};
-    state[fk][activeTab] = true;
-    if (activeTab !== "normal") state[fk].normal = true;
+    if (currentlyOwned) {
+      forms.forEach(f => {
+        const fk = getFormKey(id, f);
+        if (state[fk]) {
+          if (activeTab === "normal") delete state[fk];
+          else state[fk][activeTab] = false;
+        }
+      });
+    } else {
+      const fk = getFormKey(id, defForm);
+      if (!state[fk]) state[fk] = {};
+      state[fk][activeTab] = true;
+      if (activeTab !== "normal") state[fk].normal = true;
+    }
   }
   save();
   render();
@@ -566,12 +762,30 @@ function onCardClick(id) {
 function setRegionAll(region, checked) {
   const q = document.getElementById("search").value.trim().toLowerCase();
   const list = POKEMON_DATA.filter(p =>
-    normalizeRegion(p.region) === region && matchesFilter(p, q)
+    normalizeRegion(p.region) === region &&
+    matchesFilter(p, q) &&
+    isAvailable(p, activeTab)
   );
   list.forEach(p => {
-    const forms = p.forms || ["원종"];
+    const forms = getForms(p);
+    const defForm = getDefaultForm(p);
+    if (activeTab === "mega" && MEGA_XY_IDS.has(p.id)) {
+      if (checked) {
+        setMegaVariantState(p.id, defForm, "mega_x", true);
+        setMegaVariantState(p.id, defForm, "mega_y", true);
+      } else {
+        forms.forEach(f => {
+          const fk = getFormKey(p.id, f);
+          if (state[fk]) {
+            setMegaVariantState(p.id, f, "mega_x", false);
+            setMegaVariantState(p.id, f, "mega_y", false);
+          }
+        });
+      }
+      return;
+    }
     if (checked) {
-      const fk = getFormKey(p.id, "원종");
+      const fk = getFormKey(p.id, defForm);
       if (!state[fk]) state[fk] = {};
       state[fk][activeTab] = true;
       if (activeTab !== "normal") state[fk].normal = true;
@@ -638,6 +852,37 @@ function renderRegionNav(regions) {
     ).join("");
 }
 
+function buildDisplayEntries(list) {
+  const entries = [];
+  list.forEach(p => {
+    if (activeTab === "mega" && MEGA_XY_IDS.has(p.id)) {
+      entries.push({
+        p,
+        variant: "mega_x",
+        displayName: `메가${p.name} X`,
+        suffix: "fMEGA_X",
+        fallbackId: p.id === 6 ? 10034 : 10043
+      });
+      entries.push({
+        p,
+        variant: "mega_y",
+        displayName: `메가${p.name} Y`,
+        suffix: "fMEGA_Y",
+        fallbackId: p.id === 6 ? 10035 : 10044
+      });
+    } else {
+      entries.push({
+        p,
+        variant: null,
+        displayName: p.name,
+        suffix: null,
+        fallbackId: null
+      });
+    }
+  });
+  return entries;
+}
+
 function render() {
   if (typeof POKEMON_DATA === "undefined") {
     document.getElementById("dex").innerHTML =
@@ -653,15 +898,22 @@ function render() {
   const regions = REGION_ORDER.filter(r => presentRegions.has(r));
 
   let totalOwned = 0;
+  let totalAvailable = 0;
+  let totalEntries = 0;
   let html = "";
 
   if (filtered.length === 0) {
     html = `<div class="empty">조건에 맞는 포켓몬이 없습니다.</div>`;
   } else {
     regions.forEach(region => {
-      const list = filtered.filter(p => normalizeRegion(p.region) === region);
-      const ownedCount = list.filter(p => isOwnedAnyForm(p, activeTab)).length;
+      const regionList = filtered.filter(p => normalizeRegion(p.region) === region);
+      const entries = buildDisplayEntries(regionList);
+      totalEntries += entries.length;
+
+      const availEntries = entries.filter(e => isAvailable(e.p, e.variant || activeTab));
+      const ownedCount = availEntries.filter(e => isOwnedAnyForm(e.p, e.variant || activeTab)).length;
       totalOwned += ownedCount;
+      totalAvailable += availEntries.length;
 
       const bulkBtns = quickMode
         ? `<button class="region-bulk" onclick="setRegionAll('${region}', true)">전체 선택</button>
@@ -673,39 +925,78 @@ function render() {
           <span>${region}</span>
           <div class="region-right">
             ${bulkBtns}
-            <span class="region-count">${ownedCount} / ${list.length}</span>
+            <span class="region-count">${ownedCount} / ${availEntries.length}</span>
           </div>
         </div>
         <div class="grid">`;
 
-      list.forEach(p => {
-        const forms = p.forms || ["원종"];
-        const isOwned = isOwnedAnyForm(p, activeTab);
-        const baseRec = getRecord(p.id, "원종");
-        const badges = [
-          baseRec.shiny ? "✨" : "",
-          baseRec.lucky ? "🍀" : "",
-          baseRec.xxl ? "L" : "",
-          baseRec.xxs ? "S" : "",
-          baseRec.gmax ? "G" : "",
-          baseRec.mega ? "🧬" : "",
-          baseRec.shadow ? "🟣" : "",
-          baseRec.purified ? "💎" : "",
-          baseRec.hundo ? "★" : ""
-        ].filter(Boolean).join(" ");
+      entries.forEach(entry => {
+        const { p, variant, displayName, suffix, fallbackId } = entry;
+        const targetKey = variant || activeTab;
+        const releasedForTab = isAvailable(p, targetKey);
+        const forms = getForms(p);
+        const isOwned = releasedForTab && isOwnedAnyForm(p, targetKey);
+        const baseRec = getRecord(p.id, getDefaultForm(p));
 
-        const formTagsHtml = forms.length > 1
-          ? `<div class="form-tags">${forms.map(f => {
-              const on = !!getRecord(p.id, f)[activeTab];
-              return `<span class="form-tag ${on ? 'on' : ''}">${FORM_SHORT[f] || f}</span>`;
-            }).join("")}</div>`
-          : "";
+        let badges = "";
+        let formTagsHtml = "";
+
+        if (!releasedForTab) {
+          badges = `<span class="unreleased-tag">미구현</span>`;
+        } else if (p.id === 201) {
+          const normCnt = getUnownCounts("normal");
+          const shinyCnt = getUnownCounts("shiny");
+          if (activeTab === "shiny") {
+            badges = `<span class="unown-summary ${shinyCnt > 0 ? 'on' : ''}">✨ ${shinyCnt} / ${UNOWN_FORMS.length}</span>`;
+          } else {
+            const parts = [`${normCnt}/${UNOWN_FORMS.length}`];
+            if (shinyCnt > 0) parts.push(`✨${shinyCnt}`);
+            badges = `<span class="unown-summary ${normCnt > 0 ? 'on' : ''}">${parts.join(" · ")}</span>`;
+          }
+        } else {
+          let megaBadge = "";
+          if (MEGA_XY_IDS.has(p.id)) {
+            const hasX = hasMegaVariant(baseRec, "mega_x");
+            const hasY = hasMegaVariant(baseRec, "mega_y");
+            if (hasX && hasY) megaBadge = "🧬XY";
+            else if (hasX) megaBadge = "🧬X";
+            else if (hasY) megaBadge = "🧬Y";
+          } else if (baseRec.mega) {
+            megaBadge = "🧬";
+          }
+
+          badges = [
+            baseRec.shiny ? "✨" : "",
+            baseRec.lucky ? "🍀" : "",
+            baseRec.xxl ? "L" : "",
+            baseRec.xxs ? "S" : "",
+            baseRec.gmax ? "G" : "",
+            megaBadge,
+            baseRec.shadow ? "🟣" : "",
+            baseRec.purified ? "💎" : "",
+            baseRec.hundo ? "★" : ""
+          ].filter(Boolean).join(" ");
+
+          if (forms.length > 1) {
+            formTagsHtml = `<div class="form-tags">${forms.map(f => {
+              const on = variant
+                ? hasMegaVariant(getRecord(p.id, f), variant)
+                : !!getRecord(p.id, f)[activeTab];
+              const shortLabel = FORM_SHORT[f] || f.slice(0, 2);
+              return `<span class="form-tag ${on ? 'on' : ''}">${shortLabel}</span>`;
+            }).join("")}</div>`;
+          }
+        }
+
+        const clickArg = variant ? `${p.id}, '${variant}'` : `${p.id}`;
+        const spriteSrc = getSpriteUrl(p.id, activeTab, suffix);
+        const fallbackSrc = getFallbackUrl(p.id, activeTab, fallbackId);
 
         html += `
-          <div class="card ${isOwned ? 'owned' : ''}" onclick="onCardClick(${p.id})">
+          <div class="card ${isOwned ? 'owned' : ''} ${!releasedForTab ? 'unreleased' : ''}" onclick="onCardClick(${clickArg})">
             <div class="num">${pad(p.id)}</div>
-            <img class="sprite" src="${getSpriteUrl(p.id, activeTab)}" loading="lazy" alt="${p.name}" onerror="this.onerror=null;this.src='${getFallbackUrl(p.id, activeTab)}'" />
-            <div class="name">${p.name}</div>
+            <img class="sprite" src="${spriteSrc}" loading="lazy" alt="${displayName}" onerror="this.onerror=null;this.src='${fallbackSrc}'" />
+            <div class="name">${displayName}</div>
             <div class="badges">${badges}</div>
             ${formTagsHtml}
           </div>`;
@@ -719,43 +1010,93 @@ function render() {
 
   const tabLabel = CATEGORIES.find(c => c.key === activeTab).label;
   const typeLabel = activeType === "전체" ? "" : ` · ${activeType}`;
-  document.getElementById("summary").textContent = `${tabLabel}${typeLabel} (${totalOwned} / ${filtered.length})`;
+  const unreleasedCount = totalEntries - totalAvailable;
+  const countText = unreleasedCount > 0
+    ? `${totalOwned} / ${totalAvailable}, 미구현 ${unreleasedCount}`
+    : `${totalOwned} / ${totalEntries}`;
+  document.getElementById("summary").textContent = `${tabLabel}${typeLabel} (${countText})`;
 }
 
-function openModal(id, form = "원종") {
-  currentModalId = id;
-  currentModalForm = form;
-  const p = POKEMON_DATA.find(x => x.id === id);
-  const forms = p.forms || ["원종"];
-  const rec = getRecord(id, form);
+function getModalFieldsForPokemon(p) {
+  if (p.id === 201) {
+    return [
+      { key: "normal", label: "기본 등록", full: true },
+      { key: "shiny",  label: "✨ 색이 다른", full: true }
+    ];
+  }
+  const fields = [];
+  MODAL_FIELDS.forEach(f => {
+    if (f.key === "mega" && MEGA_XY_IDS.has(p.id)) {
+      fields.push({ key: "mega_x", label: "🧬 메가 X" });
+      fields.push({ key: "mega_y", label: "🧬 메가 Y" });
+    } else {
+      fields.push(f);
+    }
+  });
+  return fields;
+}
 
-  document.getElementById("modalTitle").textContent = `${pad(p.id)} ${p.name}`;
+function isFieldChecked(rec, key) {
+  if (key === "mega_x" || key === "mega_y") return hasMegaVariant(rec, key);
+  return !!rec[key];
+}
+
+function openModal(id, form = null) {
+  const p = POKEMON_DATA.find(x => x.id === id);
+  const forms = getForms(p);
+  const targetForm = (form && forms.includes(form)) ? form : getDefaultForm(p);
+
+  currentModalId = id;
+  currentModalForm = targetForm;
+  const rec = getRecord(id, targetForm);
+
+  const titleSuffix = id === 201 ? ` (${targetForm})` : "";
+  document.getElementById("modalTitle").textContent = `${pad(p.id)} ${p.name}${titleSuffix}`;
   document.getElementById("modalTypes").innerHTML = (p.types || []).map(t =>
     `<span class="type-pill" style="background:${TYPE_COLORS[t] || '#777'};color:${t==='전기'?'#333':'#fff'}">${t}</span>`
   ).join("");
 
   const spriteEl = document.getElementById("modalSprite");
-  spriteEl.src = getSpriteUrl(id, activeTab);
+  spriteEl.src = getSpriteUrl(id, activeTab, null, id === 201 ? targetForm : null);
   spriteEl.onerror = () => { spriteEl.onerror = null; spriteEl.src = getFallbackUrl(id, activeTab); };
 
   const formTabsEl = document.getElementById("modalFormTabs");
   if (forms.length > 1) {
     formTabsEl.style.display = "flex";
-    formTabsEl.innerHTML = forms.map(f =>
-      `<button class="form-tab ${f === form ? 'active' : ''}" onclick="openModal(${id}, '${f}')">${f}</button>`
-    ).join("");
+    formTabsEl.innerHTML = forms.map(f => {
+      const fRec = getRecord(id, f);
+      const hasAny = id === 201
+        ? !!(fRec.normal || fRec.shiny)
+        : Object.values(fRec).some(Boolean);
+      return `<button class="form-tab ${f === targetForm ? 'active' : ''} ${hasAny ? 'has-reg' : ''}" onclick="openModal(${id}, '${f}')">${f}</button>`;
+    }).join("");
   } else {
     formTabsEl.style.display = "none";
     formTabsEl.innerHTML = "";
   }
 
-  const availableFields = MODAL_FIELDS.filter(f => isAvailable(p, f.key));
-  document.getElementById("modalChecks").innerHTML = availableFields.map(f => `
+  const fields = getModalFieldsForPokemon(p);
+  const apiFields = fields.filter(f => isApiAvailable(p, f.key) || isFieldChecked(rec, f.key));
+  const unavailFields = fields.filter(f => !isApiAvailable(p, f.key) && !isFieldChecked(rec, f.key));
+
+  let checksHtml = apiFields.map(f => `
     <label class="check-item ${f.full ? 'full' : ''}">
-      <input type="checkbox" ${rec[f.key] ? "checked" : ""} onchange="toggleField(${id}, '${form}', '${f.key}', this.checked)" />
+      <input type="checkbox" ${isFieldChecked(rec, f.key) ? "checked" : ""} onchange="toggleField(${id}, '${targetForm}', '${f.key}', this.checked)" />
       <span>${f.label}</span>
     </label>
   `).join("");
+
+  if (unavailFields.length > 0) {
+    checksHtml += `<div class="unreleased-divider">API 미반영 / 미구현 항목 (직접 체크 가능)</div>`;
+    checksHtml += unavailFields.map(f => `
+      <label class="check-item unreleased-item ${f.full ? 'full' : ''}">
+        <input type="checkbox" ${isFieldChecked(rec, f.key) ? "checked" : ""} onchange="toggleField(${id}, '${targetForm}', '${f.key}', this.checked)" />
+        <span>${f.label}</span>
+      </label>
+    `).join("");
+  }
+
+  document.getElementById("modalChecks").innerHTML = checksHtml;
   document.getElementById("modalBg").classList.add("open");
 }
 
@@ -765,8 +1106,14 @@ function setAllFields(checked) {
   const fk = getFormKey(currentModalId, currentModalForm);
   if (checked) {
     if (!state[fk]) state[fk] = {};
-    MODAL_FIELDS.filter(f => isAvailable(p, f.key)).forEach(f => {
-      state[fk][f.key] = true;
+    const fields = getModalFieldsForPokemon(p);
+    const targets = fields.filter(f => isApiAvailable(p, f.key));
+    (targets.length > 0 ? targets : fields).forEach(f => {
+      if (f.key === "mega_x" || f.key === "mega_y") {
+        setMegaVariantState(currentModalId, currentModalForm, f.key, true);
+      } else {
+        state[fk][f.key] = true;
+      }
     });
   } else {
     delete state[fk];
@@ -778,6 +1125,16 @@ function setAllFields(checked) {
 
 function toggleField(id, form, key, checked) {
   const fk = getFormKey(id, form);
+  if (id === 201) {
+    if (!state[fk]) state[fk] = {};
+    state[fk][key] = checked;
+    if (key === "shiny" && checked) state[fk].normal = true;
+    if (!state[fk].normal && !state[fk].shiny) delete state[fk];
+    save();
+    render();
+    openModal(id, form);
+    return;
+  }
   if (key === "normal" && !checked) {
     delete state[fk];
     save();
@@ -785,12 +1142,16 @@ function toggleField(id, form, key, checked) {
     openModal(id, form);
     return;
   }
-  if (!state[fk]) state[fk] = {};
-  state[fk][key] = checked;
-  if (checked && key !== "normal") state[fk].normal = true;
+  if (key === "mega_x" || key === "mega_y") {
+    setMegaVariantState(id, form, key, checked);
+  } else {
+    if (!state[fk]) state[fk] = {};
+    state[fk][key] = checked;
+    if (checked && key !== "normal") state[fk].normal = true;
+  }
   save();
   render();
-  if (key !== "normal" && checked) openModal(id, form);
+  openModal(id, form);
 }
 
 function closeModal() { document.getElementById("modalBg").classList.remove("open"); }
@@ -824,12 +1185,12 @@ async function analyzeScreenshot(file, apiKey) {
   const promptText = `포켓몬고 인게임 도감 상세 화면 스크린샷을 분석해서 아래 JSON 형식으로만 답하세요.
 규칙:
 - id: 화면에 보이는 전국도감 번호(정수). 예: 0001 이상해씨 -> 1
-- form: 리전폼이 명시되어 있으면 "알로라", "가라르", "히스이", "팔데아" 중 하나, 아니면 "원종"
+- form: 안농(201번)이면 알파벳 A~Z 또는 "!" 또는 "?", 루가루암(745번)이면 "한낮", "한밤", "황혼" 중 하나, 그 외 포켓몬은 리전폼이나 특수 폼이 명시되어 있으면 해당 한글 폼명, 기본 모습이면 "기본"
 - male, female: 상단 성별 아이콘(♂ 파란색, ♀ 빨간색)이 활성화(컬러)되어 있으면 true, 회색/없으면 false
-- normal, shiny(색이 다른), hundo(★100%), lucky(반짝반짝), xxl(XXL), xxs(XXS), gmax(G-MAX), mega(메가), shadow(그림자), purified(정화): 하단 카드가 컬러 포켓몬으로 표시되면 true, 파란 실루엣이거나 화면에 없으면 false.
+- normal, shiny(색이 다른), hundo(★100%), lucky(반짝반짝), xxl(XXL), xxs(XXS), gmax(G-MAX), mega(메가), mega_x(메가 X), mega_y(메가 Y), shadow(그림자), purified(정화): 하단 카드가 컬러 포켓몬으로 표시되면 true, 파란 실루엣이거나 화면에 없으면 false.
 
 출력 JSON 스키마:
-{"id":1,"form":"원종","normal":true,"male":true,"female":true,"shiny":false,"lucky":true,"xxl":false,"xxs":false,"gmax":false,"mega":false,"shadow":true,"purified":true}`;
+{"id":1,"form":"기본","normal":true,"male":true,"female":true,"shiny":false,"lucky":true,"xxl":false,"xxs":false,"gmax":false,"mega":false,"mega_x":false,"mega_y":false,"shadow":true,"purified":true}`;
 
   const res = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
@@ -877,14 +1238,21 @@ function triggerScan() {
         const p = POKEMON_DATA.find(x => x.id === Number(r.id));
         if (!p) throw new Error("도감 번호 인식 실패");
 
-        const form = (p.forms || ["원종"]).includes(r.form) ? r.form : "원종";
+        const forms = getForms(p);
+        const normalizedForm = r.form === "원종" ? "기본" : r.form;
+        const matchedForm = forms.find(f => normalizedForm && (f === normalizedForm || f.toLowerCase() === String(normalizedForm).toLowerCase()));
+        const form = matchedForm || getDefaultForm(p);
         const fk = getFormKey(p.id, form);
         if (!state[fk]) state[fk] = {};
 
         const keys = ["normal","male","female","shiny","lucky","xxl","xxs","gmax","mega","shadow","purified","hundo"];
         keys.forEach(k => {
-          if (r[k] === true && isAvailable(p, k)) state[fk][k] = true;
+          if (r[k] === true) state[fk][k] = true;
         });
+        if (MEGA_XY_IDS.has(p.id)) {
+          if (r.mega_x === true) setMegaVariantState(p.id, form, "mega_x", true);
+          if (r.mega_y === true) setMegaVariantState(p.id, form, "mega_y", true);
+        }
         if (Object.values(state[fk]).some(Boolean)) state[fk].normal = true;
 
         ok++;
