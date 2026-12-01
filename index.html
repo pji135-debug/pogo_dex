@@ -554,6 +554,12 @@ async function pullFromCloud(isInitialConnect = false) {
       return;
     }
 
+    if (!isInitialConnect && lastPushTime > 0 && data.updatedAt && data.updatedAt < lastPushTime) {
+      await pushToCloud();
+      updateSyncButton("☁️ 연동됨");
+      return;
+    }
+
     state = data.state;
     saveLocalOnly();
     render();
@@ -628,9 +634,19 @@ function disconnectSync() {
 }
 
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible" && getCloudEndpoint()) {
+  if (!getCloudEndpoint()) return;
+  if (document.visibilityState === "hidden") {
+    clearTimeout(syncTimer);
+    pushToCloud();
+  } else if (document.visibilityState === "visible") {
     pullFromCloud(false);
   }
+});
+
+window.addEventListener("pagehide", () => {
+  if (!getCloudEndpoint()) return;
+  clearTimeout(syncTimer);
+  pushToCloud();
 });
 
 function getUnownSpriteUrl(form, isShiny = false) {
