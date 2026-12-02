@@ -577,7 +577,7 @@ function schedulePushToCloud() {
   if (!getCloudEndpoint()) return;
   updateSyncButton("☁️ 저장 중...");
   clearTimeout(syncTimer);
-  syncTimer = setTimeout(() => pushToCloud(), 250);
+  syncTimer = setTimeout(() => pushToCloud(), 200);
 }
 
 async function pushToCloud() {
@@ -604,7 +604,7 @@ async function pullFromCloud(isInitialConnect = false) {
   const endpoint = getCloudEndpoint();
   if (!endpoint) return;
   try {
-    const res = await fetch(endpoint);
+    const res = await fetch(endpoint, { cache: "no-store" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
 
@@ -626,7 +626,15 @@ async function pullFromCloud(isInitialConnect = false) {
       return;
     }
 
-    state = migrateLegacyRegionalKeys(data.state);
+    const migrated = migrateLegacyRegionalKeys(data.state);
+    if (JSON.stringify(migrated) === JSON.stringify(state)) {
+      localUpdatedAt = Math.max(localUpdatedAt, remoteTs);
+      try { localStorage.setItem(UPDATED_AT_KEY, String(localUpdatedAt)); } catch (e) {}
+      updateSyncButton("☁️ 연동됨");
+      return;
+    }
+
+    state = migrated;
     localUpdatedAt = remoteTs || Date.now();
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -1602,9 +1610,8 @@ startRealtimeListener();
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.getRegistrations().then(regs => {
-    regs.forEach(r => r.update());
+    regs.forEach(r => r.unregister());
   });
-  navigator.serviceWorker.register("./sw.js");
 }
 </script>
 </body>
