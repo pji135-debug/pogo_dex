@@ -23,6 +23,7 @@
   .actions button.unreleased-btn.active { background: #576574; color: #fff; border-color: #576574; }
   .actions button.scan-btn { background: var(--accent); color: #fff; border-color: var(--accent); }
   .actions button.sync-btn.connected { background: #e8f8f5; border-color: #24a88e; color: #167a66; }
+  .actions button.sync-btn.error { background: #fff0f0; border-color: #d63031; color: #d63031; }
 
   .progress-wrap { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
   .progress-track { flex: 1; height: 7px; background: #e5eae8; border-radius: 999px; overflow: hidden; }
@@ -173,7 +174,8 @@
   <div class="modal">
     <h3 style="margin-bottom:10px;">☁️ 실시간 클라우드 동기화</h3>
     <div class="sync-desc">
-      PC·스마트폰·태블릿에서 동일한 <b>Firebase 주소</b>와 <b>동기화 코드</b>를 입력하면, 한 기기에서 체크할 때마다 다른 기기에도 실시간 자동 반영됩니다.
+      PC·스마트폰·태블릿에서 동일한 <b>Firebase 주소</b>와 <b>동기화 코드</b>를 입력하면, 한 기기에서 체크할 때마다 다른 기기에도 실시간 자동 반영됩니다.<br>
+      ※ Firebase 규칙(Rules)에서 읽기와 쓰기(<code>.read</code>, <code>.write</code>)가 허용되어 있어야 합니다.
     </div>
     <div class="sync-field">
       <label>Firebase Realtime Database 주소</label>
@@ -410,6 +412,7 @@ let currentModalForm = "기본";
 let syncTimer = null;
 let eventSource = null;
 let lastPushTime = 0;
+let cloudWriteFailed = false;
 
 function migrateLegacyRegionalKeys(obj) {
   if (!obj || typeof obj !== "object") return obj;
@@ -561,15 +564,21 @@ function getCloudEndpoint() {
   return `${url}/users/${encodeURIComponent(syncId)}.json`;
 }
 
-function updateSyncButton(statusText) {
+function updateSyncButton(statusText, isError = false) {
   const btn = document.getElementById("syncBtn");
   const endpoint = getCloudEndpoint();
+  btn.classList.remove("error");
   if (!endpoint) {
     btn.classList.remove("connected");
     btn.textContent = "☁️ 동기화";
     return;
   }
   btn.classList.add("connected");
+  if (isError || cloudWriteFailed) {
+    btn.classList.add("error");
+    btn.textContent = statusText || "☁️ 쓰기오류";
+    return;
+  }
   btn.textContent = statusText || "☁️ 연동됨";
 }
 
@@ -577,7 +586,7 @@ function schedulePushToCloud() {
   if (!getCloudEndpoint()) return;
   updateSyncButton("☁️ 저장 중...");
   clearTimeout(syncTimer);
-  syncTimer = setTimeout(() => pushToCloud(), 200);
+  syncTimer = setTimeout(() => pushToCloud(), 100);
 }
 
 async function pushToCloud() {
@@ -593,10 +602,12 @@ async function pushToCloud() {
       body: JSON.stringify({ updatedAt: ts, state })
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    cloudWriteFailed = false;
     updateSyncButton("☁️ 연동됨");
   } catch (err) {
     console.error("Cloud push failed:", err);
-    updateSyncButton("☁️ 오류");
+    cloudWriteFailed = true;
+    updateSyncButton("☁️ 쓰기오류", true);
   }
 }
 
@@ -612,17 +623,22 @@ async function pullFromCloud(isInitialConnect = false) {
       if (Object.keys(state).length > 0) {
         await pushToCloud();
       }
-      updateSyncButton("☁️ 연동됨");
+      updateSyncButton();
       return;
     }
 
     const remoteTs = Number(data.updatedAt || 0);
     const newestLocalTs = Math.max(localUpdatedAt, lastPushTime);
     if (!isInitialConnect && newestLocalTs > 0 && remoteTs <= newestLocalTs) {
-      if (remoteTs < localUpdatedAt) {
+      if (remoteTs < localUpdatedAt && !cloudWriteFailed) {
         await pushToCloud();
       }
-      updateSyncButton("☁️ 연동됨");
+      updateSyncButton();
+      return;
+    }
+
+    if (cloudWriteFailed && newestLocalTs > remoteTs) {
+      updateSyncButton("☁️ 쓰기오류", true);
       return;
     }
 
@@ -630,7 +646,7 @@ async function pullFromCloud(isInitialConnect = false) {
     if (JSON.stringify(migrated) === JSON.stringify(state)) {
       localUpdatedAt = Math.max(localUpdatedAt, remoteTs);
       try { localStorage.setItem(UPDATED_AT_KEY, String(localUpdatedAt)); } catch (e) {}
-      updateSyncButton("☁️ 연동됨");
+      updateSyncButton();
       return;
     }
 
@@ -644,10 +660,10 @@ async function pullFromCloud(isInitialConnect = false) {
     if (currentModalId !== null && document.getElementById("modalBg").classList.contains("open")) {
       openModal(currentModalId, currentModalForm);
     }
-    updateSyncButton("☁️ 연동됨");
+    updateSyncButton();
   } catch (err) {
     console.error("Cloud pull failed:", err);
-    updateSyncButton("☁️ 오류");
+    updateSyncButton("☁️ 오류", true);
     if (isInitialConnect) {
       alert("Firebase 연결에 실패했습니다.\n데이터베이스 주소와 규칙(Rules) 설정을 다시 확인해 주세요.");
     }
@@ -664,7 +680,7 @@ function startRealtimeListener() {
     updateSyncButton();
     return;
   }
-  updateSyncButton("☁️ 연동됨");
+  updateSyncButton();
   eventSource = new EventSource(endpoint);
   const onCloudEvent = () => {
     if (Date.now() - lastPushTime < 4000) return;
@@ -694,6 +710,7 @@ async function saveSyncConfig() {
   localStorage.setItem(FB_URL_STORAGE, url);
   localStorage.setItem(FB_ID_STORAGE, syncId);
   closeSyncModal();
+  cloudWriteFailed = false;
   updateSyncButton("☁️ 업로드 중...");
   saveLocalOnly();
   await pushToCloud();
@@ -707,6 +724,7 @@ function disconnectSync() {
   }
   localStorage.removeItem(FB_URL_STORAGE);
   localStorage.removeItem(FB_ID_STORAGE);
+  cloudWriteFailed = false;
   updateSyncButton();
   closeSyncModal();
   alert("클라우드 동기화가 해제되었습니다. (현재 기기의 기록은 유지됩니다)");
