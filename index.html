@@ -383,6 +383,13 @@ const MODAL_FIELDS = [
   { key: "hundo",    label: "★100%" }
 ];
 
+const REGIONAL_MODAL_FIELDS = [
+  { key: "normal",   label: "기본 등록", full: true },
+  { key: "male",     label: "수컷 (♂)" },
+  { key: "female",   label: "암컷 (♀)" },
+  { key: "shiny",    label: "✨ 색이 다른", full: true }
+];
+
 const STORAGE_KEY = "pogo_text_dex_v3";
 const API_KEY_STORAGE = "pogo_gemini_api_key";
 const FB_URL_STORAGE = "pogo_firebase_url";
@@ -1189,13 +1196,7 @@ function render() {
           }
         } else if (subLabel) {
           const fRec = getRecord(p.id, form);
-          badges = [
-            fRec.shiny ? "✨" : "",
-            fRec.lucky ? "🍀" : "",
-            fRec.xxl ? "L" : "",
-            fRec.xxs ? "S" : "",
-            fRec.hundo ? "★" : ""
-          ].filter(Boolean).join(" ");
+          badges = [fRec.shiny ? "✨" : ""].filter(Boolean).join(" ");
         } else {
           badges = getAggregatedBadgesForPokemon(p);
           if (forms.length > 1) {
@@ -1245,12 +1246,15 @@ function render() {
   document.getElementById("progressPct").textContent = `${pct.toFixed(1)}%`;
 }
 
-function getModalFieldsForPokemon(p) {
+function getModalFieldsForPokemon(p, targetForm = null) {
   if (COLLECTION_IDS.has(p.id)) {
     return [
       { key: "normal", label: "기본 등록", full: true },
       { key: "shiny",  label: "✨ 색이 다른", full: true }
     ];
+  }
+  if (targetForm && REGIONAL_FORMS.includes(targetForm)) {
+    return REGIONAL_MODAL_FIELDS;
   }
   const fields = [];
   MODAL_FIELDS.forEach(f => {
@@ -1336,7 +1340,7 @@ function openModal(id, form = null) {
     releaseBox.innerHTML = "";
   }
 
-  const fields = getModalFieldsForPokemon(p);
+  const fields = getModalFieldsForPokemon(p, targetForm);
   const apiFields = fields.filter(f => isApiAvailable(p, f.key) || isManuallyReleased(id, f.key) || isFieldChecked(rec, f.key));
   const unavailFields = fields.filter(f => !isApiAvailable(p, f.key) && !isManuallyReleased(id, f.key) && !isFieldChecked(rec, f.key));
 
@@ -1368,7 +1372,7 @@ function setAllFields(checked) {
   const fk = getFormKey(currentModalId, currentModalForm);
   if (checked) {
     if (!state[fk]) state[fk] = {};
-    const fields = getModalFieldsForPokemon(p);
+    const fields = getModalFieldsForPokemon(p, currentModalForm);
     const targets = fields.filter(f => isApiAvailable(p, f.key) || isManuallyReleased(currentModalId, f.key));
     (targets.length > 0 ? targets : fields).forEach(f => {
       if (f.key === "mega_x" || f.key === "mega_y") {
