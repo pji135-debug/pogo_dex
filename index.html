@@ -391,12 +391,14 @@ const REGIONAL_MODAL_FIELDS = [
 ];
 
 const STORAGE_KEY = "pogo_text_dex_v3";
+const UPDATED_AT_KEY = "pogo_text_dex_updated_at_v3";
 const API_KEY_STORAGE = "pogo_gemini_api_key";
 const FB_URL_STORAGE = "pogo_firebase_url";
 const FB_ID_STORAGE = "pogo_firebase_sync_id";
 const MAX_UNDO = 20;
 
 let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+let localUpdatedAt = Number(localStorage.getItem(UPDATED_AT_KEY) || "0");
 let undoStack = [];
 let activeTab = "normal";
 let activeType = "전체";
@@ -433,7 +435,9 @@ state = migrateLegacyRegionalKeys(state);
 
 function saveLocalOnly() {
   try {
+    localUpdatedAt = Date.now();
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    localStorage.setItem(UPDATED_AT_KEY, String(localUpdatedAt));
   } catch (e) {
     console.error("Local save failed:", e);
   }
@@ -580,11 +584,13 @@ async function pushToCloud() {
   const endpoint = getCloudEndpoint();
   if (!endpoint) return;
   try {
+    const ts = localUpdatedAt || Date.now();
     lastPushTime = Date.now();
     const res = await fetch(endpoint, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ updatedAt: lastPushTime, state })
+      keepalive: true,
+      body: JSON.stringify({ updatedAt: ts, state })
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     updateSyncButton("☁️ 연동됨");
@@ -610,13 +616,22 @@ async function pullFromCloud(isInitialConnect = false) {
       return;
     }
 
-    if (!isInitialConnect && lastPushTime > 0 && (!data.updatedAt || data.updatedAt <= lastPushTime)) {
+    const remoteTs = Number(data.updatedAt || 0);
+    const newestLocalTs = Math.max(localUpdatedAt, lastPushTime);
+    if (!isInitialConnect && newestLocalTs > 0 && remoteTs <= newestLocalTs) {
+      if (remoteTs < localUpdatedAt) {
+        await pushToCloud();
+      }
       updateSyncButton("☁️ 연동됨");
       return;
     }
 
     state = migrateLegacyRegionalKeys(data.state);
-    saveLocalOnly();
+    localUpdatedAt = remoteTs || Date.now();
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(UPDATED_AT_KEY, String(localUpdatedAt));
+    } catch (e) {}
     render();
     if (currentModalId !== null && document.getElementById("modalBg").classList.contains("open")) {
       openModal(currentModalId, currentModalForm);
