@@ -409,6 +409,28 @@ let syncTimer = null;
 let eventSource = null;
 let lastPushTime = 0;
 
+function migrateLegacyRegionalKeys(obj) {
+  if (!obj || typeof obj !== "object") return obj;
+  let changed = false;
+  Object.keys(REGIONAL_ASSET_CODE).forEach(ko => {
+    const en = REGIONAL_ASSET_CODE[ko];
+    Object.keys(obj).forEach(k => {
+      if (k.endsWith(`_${ko}`)) {
+        const newKey = k.slice(0, -(ko.length + 1)) + `_${en}`;
+        obj[newKey] = { ...(obj[newKey] || {}), ...obj[k] };
+        delete obj[k];
+        changed = true;
+      }
+    });
+  });
+  if (changed) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(obj)); } catch (e) {}
+  }
+  return obj;
+}
+
+state = migrateLegacyRegionalKeys(state);
+
 function saveLocalOnly() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -499,13 +521,18 @@ function getFormKey(id, form) {
   const defForm = p ? getDefaultForm(p) : "기본";
   const cleanForm = form === "원종" ? "기본" : form;
   if (!cleanForm || cleanForm === defForm) return String(id);
+  if (REGIONAL_ASSET_CODE[cleanForm]) return `${id}_${REGIONAL_ASSET_CODE[cleanForm]}`;
   return `${id}_${cleanForm}`;
 }
 
 function getRecord(id, form) {
   const p = POKEMON_DATA.find(x => x.id === id);
   const targetForm = form || (p ? getDefaultForm(p) : "기본");
-  return state[getFormKey(id, targetForm)] || {};
+  const fk = getFormKey(id, targetForm);
+  if (state[fk]) return state[fk];
+  const legacyKey = `${id}_${targetForm}`;
+  if (state[legacyKey]) return state[legacyKey];
+  return {};
 }
 
 function getCollectionCounts(id, tabKey = "normal") {
@@ -588,7 +615,7 @@ async function pullFromCloud(isInitialConnect = false) {
       return;
     }
 
-    state = data.state;
+    state = migrateLegacyRegionalKeys(data.state);
     saveLocalOnly();
     render();
     if (currentModalId !== null && document.getElementById("modalBg").classList.contains("open")) {
@@ -617,7 +644,7 @@ function startRealtimeListener() {
   updateSyncButton("☁️ 연동됨");
   eventSource = new EventSource(endpoint);
   const onCloudEvent = () => {
-    if (Date.now() - lastPushTime < 2000) return;
+    if (Date.now() - lastPushTime < 4000) return;
     pullFromCloud(false);
   };
   eventSource.addEventListener("put", onCloudEvent);
@@ -668,6 +695,7 @@ document.addEventListener("visibilitychange", () => {
     clearTimeout(syncTimer);
     pushToCloud();
   } else if (document.visibilityState === "visible") {
+    if (Date.now() - lastPushTime < 4000) return;
     pullFromCloud(false);
   }
 });
@@ -1033,8 +1061,6 @@ function renderRegionNav(regions) {
 
 function buildDisplayEntries(list, q = "") {
   const entries = [];
-  const matchedReg = REGIONAL_FORMS.find(rf => q.includes(rf.toLowerCase()));
-
   list.forEach(p => {
     if (activeTab === "mega" && MEGA_XY_IDS.has(p.id)) {
       entries.push({
@@ -1068,22 +1094,6 @@ function buildDisplayEntries(list, q = "") {
       suffix: null,
       fallbackId: null
     });
-
-    const regForms = getRegionalForms(p);
-    if (regForms.length > 0 && activeTab !== "mega" && activeTab !== "gmax") {
-      const targetRegs = matchedReg ? regForms.filter(rf => rf === matchedReg) : regForms;
-      targetRegs.forEach(rf => {
-        entries.push({
-          p,
-          variant: null,
-          form: rf,
-          displayName: `${rf} ${p.name}`,
-          subLabel: `${rf}폼`,
-          suffix: null,
-          fallbackId: null
-        });
-      });
-    }
   });
   return entries;
 }
@@ -1194,9 +1204,6 @@ function render() {
             if (shiny.count > 0) parts.push(`✨${shiny.count}`);
             badges = `<span class="unown-summary ${norm.count > 0 ? 'on' : ''}">${parts.join(" · ")}</span>`;
           }
-        } else if (subLabel) {
-          const fRec = getRecord(p.id, form);
-          badges = [fRec.shiny ? "✨" : ""].filter(Boolean).join(" ");
         } else {
           badges = getAggregatedBadgesForPokemon(p);
           if (forms.length > 1) {
@@ -1281,7 +1288,7 @@ function openModal(id, form = null) {
 
   currentModalId = id;
   currentModalForm = targetForm;
-  const rec = state[getFormKey(id, targetForm)] || {};
+  const rec = getRecord(id, targetForm);
 
   const titleSuffix = (!COLLECTION_IDS.has(id) && forms.length > 1) ? ` (${targetForm})` : (COLLECTION_IDS.has(id) ? ` (${targetForm})` : "");
   document.getElementById("modalTitle").textContent = `${pad(p.id)} ${p.name}${titleSuffix}`;
@@ -1297,7 +1304,7 @@ function openModal(id, form = null) {
   if (forms.length > 1) {
     formTabsEl.style.display = "flex";
     formTabsEl.innerHTML = forms.map(f => {
-      const fRec = state[getFormKey(id, f)] || {};
+      const fRec = getRecord(id, f);
       const hasAny = COLLECTION_IDS.has(id)
         ? !!(fRec.normal || fRec.shiny)
         : Object.values(fRec).some(Boolean);
@@ -1563,7 +1570,7 @@ function importData() {
     const reader = new FileReader();
     reader.onload = () => {
       pushUndoSnapshot();
-      state = JSON.parse(reader.result);
+      state = migrateLegacyRegionalKeys(JSON.parse(reader.result));
       save();
       render();
     };
@@ -1579,6 +1586,9 @@ render();
 startRealtimeListener();
 
 if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.getRegistrations().then(regs => {
+    regs.forEach(r => r.update());
+  });
   navigator.serviceWorker.register("./sw.js");
 }
 </script>
